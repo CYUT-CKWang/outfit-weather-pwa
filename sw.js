@@ -1,8 +1,9 @@
 // 離線快取：App 本身的檔案先用快取，背景再更新（stale-while-revalidate）。
-const CACHE = 'outfit-v1';
+const CACHE = 'outfit-v2';
 const ASSETS = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './js/app.js', './js/db.js', './js/color.js', './js/classify.js',
+  './js/weather.js', './js/festivals.js', './js/recommend.js', './js/prefs.js', './js/today.js',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
 ];
 

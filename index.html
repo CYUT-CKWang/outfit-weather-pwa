@@ -23,20 +23,41 @@
   </div>
 
   <main>
-    <section id="view-wardrobe" class="view">
+    <section id="view-wardrobe" class="view" hidden>
       <div id="filters" class="filters"></div>
       <div id="grid" class="grid"></div>
       <button id="btn-add" class="fab" aria-label="新增單品">＋</button>
     </section>
 
-    <section id="view-today" class="view" hidden>
-      <div class="placeholder-card">
-        <h2>今日穿搭</h2>
-        <p>天氣與節日推薦會在下一步完成。先把衣櫃建起來吧！</p>
-      </div>
+    <section id="view-today" class="view">
+      <div id="today"></div>
     </section>
 
     <section id="view-settings" class="view" hidden>
+      <form id="prefs-form" class="placeholder-card prefs">
+        <h2>我的偏好</h2>
+        <div class="field"><span class="label">位置</span>
+          <label class="check"><input type="checkbox" name="useGPS" /> 用 iPhone 定位</label>
+          <select name="city"></select>
+          <span class="hint">定位失敗或關閉時，用這個城市的天氣</span>
+        </div>
+        <div class="field"><span class="label">體質</span>
+          <div class="checks">
+            <label class="check"><input type="radio" name="sensitivity" value="normal" /> 普通</label>
+            <label class="check"><input type="radio" name="sensitivity" value="cold" /> 怕冷</label>
+            <label class="check"><input type="radio" name="sensitivity" value="hot" /> 怕熱</label>
+          </div>
+        </div>
+        <div class="field"><span class="label">平日場合</span><select name="weekdayOccasion"></select></div>
+        <div class="field"><span class="label">週末場合</span><select name="weekendOccasion"></select></div>
+        <div class="field"><span class="label">通勤方式</span>
+          <select name="commute">
+            <option value="scooter">騎機車</option><option value="transit">捷運/公車</option>
+            <option value="car">開車</option><option value="walk">走路/腳踏車</option>
+          </select>
+        </div>
+        <div class="field"><span class="label">不想穿的顏色</span><div id="avoid-colors" class="checks"></div></div>
+      </form>
       <div class="placeholder-card">
         <h2>資料備份</h2>
         <p>衣櫃資料只存在這支 iPhone 上。建議定期匯出備份到「檔案」或 iCloud Drive。</p>
@@ -49,8 +70,8 @@
   </main>
 
   <nav class="tabs">
-    <button data-tab="view-today">☀️<span>今日</span></button>
-    <button data-tab="view-wardrobe" class="active">👕<span>衣櫃</span></button>
+    <button data-tab="view-today" class="active">☀️<span>今日</span></button>
+    <button data-tab="view-wardrobe">👕<span>衣櫃</span></button>
     <button data-tab="view-settings">⚙️<span>設定</span></button>
   </nav>
 

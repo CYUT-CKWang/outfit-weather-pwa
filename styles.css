@@ -87,3 +87,27 @@ dialog#editor::backdrop { background: rgba(0,0,0,.35); }
   background: rgba(43,38,34,.92); color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 14px;
   opacity: 0; pointer-events: none; transition: .25s; z-index: 10; }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ---------- 今日 ---------- */
+.loading { color: var(--muted); text-align: center; padding: 40px 0; }
+.weather-card { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: var(--radius); padding: 14px; margin-top: 6px; }
+.w-icon { font-size: 40px; }
+.w-main { flex: 1; min-width: 0; }
+.w-temp { font-size: 26px; font-weight: 700; }
+.w-sub { font-size: 13px; color: var(--muted); }
+.w-actions { display: flex; flex-direction: column; gap: 6px; }
+.icon-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); font-size: 18px; }
+.fest { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #fdebe5; color: #8a3b24; font-size: 14px; line-height: 1.5; }
+.fest.soft { background: #eef1f6; color: #45526b; }
+.pad { padding: 8px 2px 0; }
+.outfit { background: var(--card); border-radius: var(--radius); padding: 14px; margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.outfit-head { display: flex; align-items: center; gap: 8px; }
+.badge { width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 13px; }
+.pieces { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.piece { flex: none; width: 76px; display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); text-align: center; }
+.piece .noimg { border: 1px solid var(--line); }
+.piece img, .piece .noimg { width: 76px; height: 96px; object-fit: cover; border-radius: 10px; background: #eee; }
+.reasons { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: var(--ink); }
+.btn.wide { width: 100%; margin: 14px 0 6px; }
+.prefs { display: flex; flex-direction: column; gap: 14px; }
+.prefs select { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }

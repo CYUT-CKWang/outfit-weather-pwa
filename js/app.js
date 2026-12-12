@@ -1,6 +1,10 @@
 import { saveItem, deleteItem, getItem, listItems, newId, exportBackup, importBackup, requestPersistence } from './db.js';
 import { extractColors, pickColorAt, describeColor } from './color.js';
 import { guessCategory } from './classify.js';
+import { COLOR_FAMILIES } from './color.js';
+import { TW_CITIES } from './weather.js';
+import { loadPrefs, savePrefs } from './prefs.js';
+import { renderToday } from './today.js';
 
 export const CATEGORIES = {
   top: '上衣',
@@ -292,19 +296,53 @@ function setupSettings() {
   };
 }
 
+// ---------- 設定：偏好 ----------
+function setupPrefs() {
+  const form = $('#prefs-form');
+  const p = loadPrefs();
+  form.city.append(...Object.keys(TW_CITIES).map((c) => el('option', { value: c }, c)));
+  for (const sel of [form.weekdayOccasion, form.weekendOccasion]) sel.append(...STYLES.map((s) => el('option', { value: s }, s)));
+  const avoidBox = $('#avoid-colors');
+  for (const [k, v] of Object.entries(COLOR_FAMILIES)) {
+    avoidBox.append(el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'avoidColors', value: k }), v.name));
+  }
+  form.useGPS.checked = p.useGPS;
+  form.city.value = p.city;
+  form.sensitivity.value = p.sensitivity;
+  form.weekdayOccasion.value = p.weekdayOccasion;
+  form.weekendOccasion.value = p.weekendOccasion;
+  form.commute.value = p.commute;
+  form.querySelectorAll('[name=avoidColors]').forEach((c) => (c.checked = p.avoidColors.includes(c.value)));
+  form.addEventListener('change', () => {
+    const fd = new FormData(form);
+    const cityChanged = fd.get('city') !== p.city || form.useGPS.checked !== p.useGPS;
+    Object.assign(p, {
+      useGPS: form.useGPS.checked, city: fd.get('city'), sensitivity: fd.get('sensitivity'),
+      weekdayOccasion: fd.get('weekdayOccasion'), weekendOccasion: fd.get('weekendOccasion'),
+      commute: fd.get('commute'), avoidColors: fd.getAll('avoidColors'),
+    });
+    savePrefs(p);
+    if (cityChanged) localStorage.removeItem('weather-cache');
+    toast('已儲存偏好');
+  });
+}
+
 // ---------- 啟動 ----------
 function setupTabs() {
   document.querySelectorAll('[data-tab]').forEach((b) =>
     b.addEventListener('click', () => {
       document.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('active', x === b));
       document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== b.dataset.tab));
+      if (b.dataset.tab === 'view-today') renderToday();
     }));
 }
 
 $('#btn-add').onclick = () => openEditor(null);
 setupTabs();
 setupSettings();
+setupPrefs();
 renderWardrobe();
+renderToday();
 requestPersistence();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
