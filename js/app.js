@@ -1,0 +1,313 @@
+import { saveItem, deleteItem, getItem, listItems, newId, exportBackup, importBackup, requestPersistence } from './db.js';
+import { extractColors, pickColorAt, describeColor } from './color.js';
+import { guessCategory } from './classify.js';
+
+export const CATEGORIES = {
+  top: '上衣',
+  outer: '外套',
+  bottom: '褲子',
+  skirt: '裙子',
+  dress: '洋裝',
+  shoes: '鞋子',
+  bag: '包包',
+  accessory: '配件',
+};
+const WARMTH = { 1: '薄', 2: '中', 3: '厚' };
+const SEASONS = ['春', '夏', '秋', '冬'];
+const STYLES = ['休閒', '上班', '正式', '運動', '約會', '街頭'];
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const el = (tag, attrs = {}, ...children) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat()) if (c != null) n.append(c.nodeType ? c : document.createTextNode(c));
+  return n;
+};
+
+const state = { filter: 'all', urls: [] };
+
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function revokeUrls() {
+  state.urls.forEach((u) => URL.revokeObjectURL(u));
+  state.urls = [];
+}
+function blobUrl(blob) {
+  const u = URL.createObjectURL(blob);
+  state.urls.push(u);
+  return u;
+}
+
+// ---------- 衣櫃列表 ----------
+async function renderWardrobe() {
+  revokeUrls();
+  const items = await listItems();
+  const filters = $('#filters');
+  filters.innerHTML = '';
+  const counts = items.reduce((m, it) => ((m[it.category] = (m[it.category] || 0) + 1), m), {});
+  const chip = (key, label, n) =>
+    el('button', { class: 'chip' + (state.filter === key ? ' active' : ''), onclick: () => { state.filter = key; renderWardrobe(); } }, `${label} ${n}`);
+  filters.append(chip('all', '全部', items.length));
+  for (const [k, v] of Object.entries(CATEGORIES)) if (counts[k]) filters.append(chip(k, v, counts[k]));
+
+  const grid = $('#grid');
+  grid.innerHTML = '';
+  const shown = state.filter === 'all' ? items : items.filter((i) => i.category === state.filter);
+  if (!shown.length) {
+    grid.append(el('p', { class: 'empty' }, items.length ? '這個分類還沒有單品' : '衣櫃還是空的，點右下角的 ＋ 拍第一件衣服吧！'));
+    return;
+  }
+  for (const it of shown) {
+    const primary = it.colors && it.colors[0];
+    grid.append(
+      el('button', { class: 'card', onclick: () => openEditor(it.id) },
+        it.photo ? el('img', { src: blobUrl(it.photo), alt: it.name || '', loading: 'lazy' }) : el('div', { class: 'noimg' }, '無照片'),
+        el('div', { class: 'card-info' },
+          primary ? el('span', { class: 'dot', style: `background:${primary.hex}` }) : null,
+          el('span', {}, it.name || it.sub || CATEGORIES[it.category] || '未分類')
+        )
+      )
+    );
+  }
+}
+
+// ---------- 照片處理 ----------
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+async function resizePhoto(file, max = 1000) {
+  const src = URL.createObjectURL(file);
+  try {
+    const img = await loadImage(src);
+    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * scale);
+    c.height = Math.round(img.naturalHeight * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+  } finally {
+    URL.revokeObjectURL(src);
+  }
+}
+
+// ---------- 新增 / 編輯 ----------
+async function openEditor(id) {
+  const existing = id ? await getItem(id) : null;
+  const item = existing || {
+    id: newId(), createdAt: Date.now(), photo: null, colors: [], category: '', sub: '', warmth: 2,
+    seasons: [], styles: [], name: '', brand: '', productCode: '', notes: '',
+  };
+  const dlg = $('#editor');
+  const form = $('#editor-form');
+  form.innerHTML = '';
+  let photoUrl = item.photo ? URL.createObjectURL(item.photo) : null;
+  let imgEl = null;
+  let pickMode = false;
+
+  const photoBox = el('div', { class: 'photo-box' });
+  const colorRow = el('div', { class: 'color-row' });
+  const aiStatus = el('span', { class: 'hint' });
+
+  function renderColors() {
+    colorRow.innerHTML = '';
+    item.colors.forEach((c, i) =>
+      colorRow.append(
+        el('button', { type: 'button', class: 'swatch' + (i === 0 ? ' primary' : ''), title: c.name,
+          onclick: () => { item.colors.unshift(item.colors.splice(i, 1)[0]); renderColors(); } },
+          el('span', { class: 'dot', style: `background:${c.hex}` }), c.name)
+      )
+    );
+    colorRow.append(
+      el('button', { type: 'button', class: 'swatch ghost' + (pickMode ? ' on' : ''), onclick: () => {
+        pickMode = !pickMode; renderColors(); if (pickMode) toast('點照片上衣服的位置來取色');
+      } }, pickMode ? '取消取色' : '＋ 點照片取色'),
+      el('label', { class: 'swatch ghost' }, '自選',
+        el('input', { type: 'color', class: 'hidden-input', onchange: (e) => { item.colors.unshift(describeColor(e.target.value)); renderColors(); } }))
+    );
+  }
+
+  async function setPhoto(blob) {
+    item.photo = blob;
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = URL.createObjectURL(blob);
+    await renderPhoto();
+    item.colors = extractColors(imgEl);
+    renderColors();
+  }
+
+  async function renderPhoto() {
+    photoBox.innerHTML = '';
+    if (!photoUrl) {
+      photoBox.append(el('div', { class: 'photo-placeholder' }, '📷 拍照或選擇照片'));
+      return;
+    }
+    imgEl = await loadImage(photoUrl);
+    imgEl.className = 'photo';
+    imgEl.addEventListener('click', (e) => {
+      if (!pickMode) return;
+      e.preventDefault(); // 取色時不要打開選照片
+      const r = imgEl.getBoundingClientRect();
+      const c = pickColorAt(imgEl, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+      item.colors = [c, ...item.colors.filter((x) => x.family !== c.family)].slice(0, 4);
+      pickMode = false;
+      renderColors();
+    });
+    photoBox.append(imgEl);
+  }
+
+  const fileInput = el('input', { type: 'file', accept: 'image/*', class: 'hidden-input', onchange: async (e) => {
+    const f = e.target.files[0];
+    if (f) await setPhoto(await resizePhoto(f));
+  } });
+
+  const catSelect = el('select', { name: 'category', required: true },
+    el('option', { value: '' }, '選擇類別'),
+    Object.entries(CATEGORIES).map(([k, v]) => el('option', { value: k, selected: item.category === k }, v)));
+  const subInput = el('input', { name: 'sub', placeholder: '細項，例如：襯衫、牛仔褲', value: item.sub || '' });
+
+  const aiBtn = el('button', { type: 'button', class: 'btn small', onclick: async () => {
+    if (!photoUrl) return toast('請先加照片');
+    aiBtn.disabled = true;
+    aiStatus.textContent = '辨識中…（第一次要下載模型，請稍候）';
+    try {
+      const res = await guessCategory(photoUrl, (pct) => { aiStatus.textContent = `下載辨識模型 ${pct}%（只有第一次）`; });
+      const top = res[0];
+      catSelect.value = top.category;
+      if (!subInput.value) subInput.value = top.sub;
+      aiStatus.textContent = `AI 猜：${res.map((r) => `${r.sub} ${Math.round(r.score * 100)}%`).join('、')}，不對就手動改`;
+    } catch (err) {
+      console.error(err);
+      aiStatus.textContent = '辨識失敗，請手動選擇（需要網路下載模型）';
+    } finally {
+      aiBtn.disabled = false;
+    }
+  } }, '🤖 AI 猜類別');
+
+  const checkGroup = (name, options, selected) =>
+    el('div', { class: 'checks' }, options.map((o) =>
+      el('label', { class: 'check' }, el('input', { type: 'checkbox', name, value: o, checked: selected.includes(o) }), o)));
+
+  const codeInput = el('input', { name: 'productCode', placeholder: '例如 465185', value: item.productCode || '', inputmode: 'numeric' });
+  const uqLink = el('a', { class: 'hint link', target: '_blank', rel: 'noopener' }, '在 UNIQLO 官網查這個編號 ↗');
+  const updateLink = () => {
+    const q = codeInput.value.trim() || $('[name=name]', form)?.value.trim();
+    uqLink.href = `https://www.uniqlo.com/tw/zh_TW/search.html?description=${encodeURIComponent(q || '')}`;
+    uqLink.style.display = q ? '' : 'none';
+  };
+  codeInput.addEventListener('input', updateLink);
+
+  form.append(
+    el('label', { class: 'photo-label' }, photoBox, fileInput),
+    el('div', { class: 'field' }, el('span', { class: 'label' }, '顏色（第一個是主色，點一下設為主色）'), colorRow),
+    el('div', { class: 'field' }, el('span', { class: 'label' }, '類別'), el('div', { class: 'row' }, catSelect, aiBtn), aiStatus, subInput),
+    el('div', { class: 'field' }, el('span', { class: 'label' }, '厚度'),
+      el('div', { class: 'checks' }, Object.entries(WARMTH).map(([k, v]) =>
+        el('label', { class: 'check' }, el('input', { type: 'radio', name: 'warmth', value: k, checked: String(item.warmth) === k }), v)))),
+    el('div', { class: 'field' }, el('span', { class: 'label' }, '適合季節'), checkGroup('seasons', SEASONS, item.seasons || [])),
+    el('div', { class: 'field' }, el('span', { class: 'label' }, '風格'), checkGroup('styles', STYLES, item.styles || [])),
+    el('div', { class: 'field' }, el('span', { class: 'label' }, '名稱'), el('input', { name: 'name', placeholder: '例如：白色牛津襯衫', value: item.name || '', oninput: updateLink })),
+    el('div', { class: 'field' }, el('span', { class: 'label' }, '品牌'), el('input', { name: 'brand', placeholder: '例如 UNIQLO', value: item.brand || '', list: 'brands' })),
+    el('div', { class: 'field' }, el('span', { class: 'label' }, '商品編號（UNIQLO 標籤上的 6 位數）'), codeInput, uqLink),
+    el('div', { class: 'field' }, el('span', { class: 'label' }, '備註'), el('textarea', { name: 'notes', rows: 2 }, item.notes || '')),
+    el('div', { class: 'actions' },
+      existing ? el('button', { type: 'button', class: 'btn danger', onclick: async () => {
+        if (!confirm('確定刪除這件？')) return;
+        await deleteItem(item.id); close(); toast('已刪除');
+      } }, '刪除') : el('span'),
+      el('button', { type: 'button', class: 'btn', onclick: () => close() }, '取消'),
+      el('button', { type: 'submit', class: 'btn primary' }, '儲存'))
+  );
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    if (!fd.get('category')) return toast('請選擇類別');
+    Object.assign(item, {
+      category: fd.get('category'),
+      sub: fd.get('sub').trim(),
+      warmth: Number(fd.get('warmth') || 2),
+      seasons: fd.getAll('seasons'),
+      styles: fd.getAll('styles'),
+      name: fd.get('name').trim(),
+      brand: fd.get('brand').trim(),
+      productCode: fd.get('productCode').trim(),
+      notes: fd.get('notes').trim(),
+    });
+    await saveItem(item);
+    close();
+    toast('已存進衣櫃');
+  };
+
+  function close() {
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    dlg.close();
+    renderWardrobe();
+  }
+
+  await renderPhoto();
+  renderColors();
+  updateLink();
+  dlg.showModal();
+  dlg.scrollTop = 0;
+}
+
+// ---------- 設定：備份 ----------
+function setupSettings() {
+  $('#btn-export').onclick = async () => {
+    const blob = await exportBackup();
+    const file = new File([blob], `衣櫃備份-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: '衣櫃備份' }); return; } catch (_) { return; }
+    }
+    const a = el('a', { href: URL.createObjectURL(file), download: file.name });
+    a.click();
+  };
+  $('#import-file').onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const n = await importBackup(f);
+      toast(`已還原 ${n} 件`);
+      renderWardrobe();
+    } catch (err) {
+      toast('還原失敗：' + err.message);
+    }
+    e.target.value = '';
+  };
+}
+
+// ---------- 啟動 ----------
+function setupTabs() {
+  document.querySelectorAll('[data-tab]').forEach((b) =>
+    b.addEventListener('click', () => {
+      document.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('active', x === b));
+      document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== b.dataset.tab));
+    }));
+}
+
+$('#btn-add').onclick = () => openEditor(null);
+setupTabs();
+setupSettings();
+renderWardrobe();
+requestPersistence();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+
+const isStandalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+if (!isStandalone && /iPhone|iPad/.test(navigator.userAgent)) $('#install-tip').hidden = false;

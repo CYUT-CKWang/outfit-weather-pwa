@@ -1,0 +1,89 @@
+:root {
+  --bg: #f6f1ea;
+  --card: #ffffff;
+  --ink: #2b2622;
+  --muted: #8a8078;
+  --accent: #b5654a;
+  --line: #e6ddd2;
+  --radius: 14px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif; }
+body { padding-top: var(--safe-t); padding-bottom: calc(70px + var(--safe-b)); }
+.top { padding: 14px 18px 6px; }
+.top h1 { margin: 0; font-size: 24px; letter-spacing: .5px; }
+main { padding: 0 14px; }
+.tip { margin: 6px 14px; padding: 10px 12px; background: #fff6e0; border: 1px solid #f0dca8; border-radius: 10px; font-size: 14px; }
+
+.filters { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 12px; scrollbar-width: none; }
+.chip { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  padding: 6px 12px; border-radius: 999px; font-size: 14px; }
+.chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.card { border: 0; padding: 0; background: var(--card); border-radius: var(--radius); overflow: hidden;
+  text-align: left; box-shadow: 0 1px 3px rgba(0,0,0,.06); font: inherit; color: inherit; }
+.card img, .card .noimg { width: 100%; aspect-ratio: 3/4; object-fit: cover; display: block; background: #eee; }
+.card .noimg { display: grid; place-items: center; color: var(--muted); font-size: 12px; }
+.card-info { display: flex; align-items: center; gap: 6px; padding: 6px 8px; font-size: 12px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dot { width: 12px; height: 12px; border-radius: 50%; flex: none; border: 1px solid rgba(0,0,0,.15); display: inline-block; }
+.empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 60px 20px; }
+
+.fab { position: fixed; right: 20px; bottom: calc(84px + var(--safe-b)); width: 56px; height: 56px; border-radius: 50%;
+  border: 0; background: var(--accent); color: #fff; font-size: 30px; box-shadow: 0 4px 14px rgba(181,101,74,.4); }
+
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: rgba(255,255,255,.92);
+  backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding-bottom: var(--safe-b); }
+.tabs button { flex: 1; border: 0; background: none; padding: 8px 0 6px; font-size: 20px; color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tabs button span { font-size: 11px; }
+.tabs button.active { color: var(--ink); }
+
+.placeholder-card { background: var(--card); border-radius: var(--radius); padding: 18px; margin-top: 10px; }
+.placeholder-card h2 { margin: 0 0 8px; font-size: 18px; }
+.placeholder-card p { color: var(--muted); margin: 0 0 14px; line-height: 1.6; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink); border-radius: 10px; padding: 10px 16px; font: inherit; font-size: 15px; }
+.btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+.btn.danger { color: #c0392b; border-color: #f1c9c4; }
+.btn.small { padding: 8px 12px; font-size: 14px; flex: none; }
+.btn:disabled { opacity: .5; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+dialog#editor { width: 100%; max-width: 560px; height: 100%; max-height: 100%; margin: 0 auto; border: 0; padding: 0;
+  background: var(--bg); color: var(--ink); }
+dialog#editor::backdrop { background: rgba(0,0,0,.35); }
+#editor-form { padding: calc(14px + var(--safe-t)) 16px calc(24px + var(--safe-b)); display: flex; flex-direction: column; gap: 14px; }
+.photo-label { display: block; position: relative; }
+.photo-box .photo { width: 100%; max-height: 52vh; object-fit: contain; border-radius: var(--radius); background: #fff; display: block; }
+.photo-placeholder { height: 220px; border: 2px dashed var(--line); border-radius: var(--radius); display: grid;
+  place-items: center; color: var(--muted); background: var(--card); font-size: 17px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.label { font-size: 13px; color: var(--muted); }
+.field input:not([type=checkbox]):not([type=radio]):not([type=color]), .field select, .field textarea {
+  width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
+.field .row select { flex: 1; width: auto; }
+.color-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.swatch { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--card);
+  border-radius: 999px; padding: 6px 10px; font: inherit; font-size: 13px; color: var(--ink); position: relative; }
+.swatch.primary { border-color: var(--ink); border-width: 2px; }
+.swatch.ghost { color: var(--muted); border-style: dashed; }
+.swatch.ghost.on { color: var(--accent); border-color: var(--accent); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px; }
+.check { display: inline-flex; align-items: center; gap: 4px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+.check input { margin: 0; accent-color: var(--accent); }
+.hint { font-size: 12px; color: var(--muted); }
+.hint.link { color: var(--accent); }
+.actions { display: grid; grid-template-columns: auto 1fr 1fr; gap: 8px; margin-top: 6px; }
+
+.toast { position: fixed; left: 50%; bottom: calc(150px + var(--safe-b)); transform: translateX(-50%) translateY(20px);
+  background: rgba(43,38,34,.92); color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 14px;
+  opacity: 0; pointer-events: none; transition: .25s; z-index: 10; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
