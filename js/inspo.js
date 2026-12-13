@@ -6,7 +6,7 @@ import { loadPrefs } from './prefs.js';
 const FEEDBACK_KEY = 'inspo-feedback';
 let dataPromise;
 
-function loadData() {
+export function loadInspo() {
   if (!dataPromise) {
     dataPromise = fetch('./data/inspo.json', { cache: 'no-cache' })
       .then((r) => (r.ok ? r.json() : { items: [] }))
@@ -22,8 +22,9 @@ function okUrl(u) {
   try { const x = new URL(u); return x.protocol === 'https:' && OK_HOSTS.includes(x.hostname); } catch (_) { return false; }
 }
 function validEntry(e) {
-  return e && typeof e.id === 'string' && okUrl(e.img) && okUrl(e.url) && (!e.expires || e.expires * 1000 > Date.now());
+  return e && typeof e.id === 'string' && okUrl(e.img) && okUrl(e.url);
 }
+const notExpired = (e) => !e.expires || e.expires * 1000 > Date.now();
 
 const loadFeedback = () => { try { return JSON.parse(localStorage.getItem(FEEDBACK_KEY) || '{}'); } catch (_) { return {}; } };
 function saveFeedback(sig, id, like) {
@@ -84,13 +85,13 @@ function searchLinks(o) {
 
 export function refPanel(o) {
   const box = h('div', { class: 'ref' }, h('div', { class: 'ref-title' }, '參考穿搭'), h('div', { class: 'ref-loading' }, '…'));
-  loadData().then((list) => {
+  loadInspo().then((list) => {
     box.querySelector('.ref-loading')?.remove();
     const sig = signature(o);
     const fb = loadFeedback()[sig] || {};
     const g = loadPrefs().refGender;
     const ranked = list
-      .filter((e) => fb[e.id] !== -1 && (g === 'any' || !g || !e.gender || e.gender === g))
+      .filter((e) => notExpired(e) && fb[e.id] !== -1 && (g === 'any' || !g || !e.gender || e.gender === g))
       .map((e) => ({ e, s: score(o, e) + (fb[e.id] === 1 ? 5 : 0) }))
       .filter((x) => x.s > 0)
       .sort((a, b) => b.s - a.s);

@@ -3,7 +3,8 @@ import { listItems } from './db.js';
 import { getTodayWeather } from './weather.js';
 import { getFestival, upcomingFestival } from './festivals.js';
 import { recommend, speechText, itemName } from './recommend.js';
-import { loadPrefs, occasionFor, recentIds, recordWear, wornToday } from './prefs.js';
+import { loadPrefs, occasionFor, recentIds, recordWear, wornToday, recordSuggested } from './prefs.js';
+import { comboKey, recapBanner } from './recap.js';
 import { categoryIcon } from './icons.js';
 import { refPanel } from './inspo.js';
 
@@ -89,6 +90,7 @@ export async function renderToday({ force = false, reshuffle = false } = {}) {
   });
   shownIds = result.outfits.flatMap((o) => [o.top, o.bottom, o.dress].filter(Boolean).map((i) => i.id));
   lastSpeech = speechText(weather, result.outfits, festival);
+  recordSuggested(today, result.outfits.map(comboKey).filter(Boolean));
 
   root.innerHTML = '';
   // 天氣卡
@@ -103,6 +105,7 @@ export async function renderToday({ force = false, reshuffle = false } = {}) {
         h('button', { class: 'icon-btn', 'aria-label': '播報', onclick: () => speak(lastSpeech) }, '🔊'),
         h('button', { class: 'icon-btn', 'aria-label': '重新整理', onclick: () => renderToday({ force: true }) }, '↻')))
   );
+  root.append(recapBanner(today));
   if (festival) root.append(h('div', { class: 'fest' }, `🎉 ${festival.when === 'soon' ? '明天是' : '今天是'}${festival.name}：${festival.tip}`));
   else if (soon) root.append(h('div', { class: 'fest soft' }, `📅 再 ${soon.inDays} 天是${soon.name}`));
 

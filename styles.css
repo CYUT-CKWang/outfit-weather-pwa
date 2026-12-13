@@ -150,3 +150,16 @@ dialog#editor::backdrop { background: rgba(0,0,0,.35); }
 .help ol, .help ul { padding-left: 20px; line-height: 1.7; font-size: 14px; margin: 6px 0; }
 .help + .help { margin-top: 8px; }
 .ver { margin-top: 8px; font-size: 14px; }
+
+/* ---------- v2.1：季節回顧 ---------- */
+.recap-banner { background: #fff8ec; border: 1px solid #f0dca8; border-radius: var(--radius); padding: 12px 14px; margin-top: 10px; }
+.recap-banner[hidden] { display: none; }
+.recap-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.recap-list { list-style: none; margin: 8px 0 4px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.recap-item { display: grid; grid-template-columns: 26px auto 1fr; gap: 8px; align-items: center; }
+.medal { font-size: 22px; }
+.recap-thumbs { display: flex; gap: 4px; }
+.recap-thumbs img, .recap-thumbs .noimg { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: #f3eee8; }
+.recap-count { font-size: 12px; color: var(--muted); }
+.recap-praise { font-size: 13px; line-height: 1.5; }
+#recap h2 { margin: 0 0 8px; font-size: 18px; }
