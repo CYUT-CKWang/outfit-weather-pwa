@@ -170,3 +170,28 @@ dialog.zoom::backdrop { background: rgba(0,0,0,.6); }
 /* ---------- v2.2：下拉選單＋自己輸入 ---------- */
 .combo { display: flex; flex-direction: column; gap: 6px; }
 .combo-input[hidden] { display: none; }
+
+/* ---------- v2.4：返回鍵、購物車 ---------- */
+.editor-head, .sheet-head { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center;
+  background: var(--bg); padding: 6px 0; margin: -6px 0 0; }
+.editor-head strong, .sheet-head strong { font-size: 18px; }
+.close-x { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); font-size: 18px; color: var(--ink); }
+.dup-tag { position: absolute; top: 6px; right: 6px; background: #c0392b; color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 999px; pointer-events: none; }
+.verdict-good { background: rgba(46,125,50,.88) !important; }
+.verdict-mid { background: rgba(176,120,20,.88) !important; }
+.verdict-bad { background: rgba(160,50,40,.88) !important; }
+dialog.sheet { width: 100%; max-width: 560px; height: 100%; max-height: 100%; margin: 0 auto; border: 0; padding: 0; background: var(--bg); color: var(--ink); }
+dialog.sheet::backdrop { background: rgba(0,0,0,.35); }
+.sheet-body { padding: calc(14px + var(--safe-t)) 16px calc(24px + var(--safe-b)); display: flex; flex-direction: column; gap: 14px; }
+.wish-top { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: center; }
+.wish-pic img, .wish-pic .noimg { width: 120px; height: 120px; object-fit: cover; border-radius: 12px; display: grid; place-items: center; background: #f3eee8; }
+div.verdict { margin-top: 6px; padding: 6px 10px; border-radius: 10px; color: #fff; font-size: 14px; display: inline-block; }
+.dup-warn { background: #fdebe5; border-radius: 12px; padding: 10px 12px; color: #8a3b24; display: flex; flex-direction: column; gap: 6px; }
+.dup-list { display: flex; gap: 8px; overflow-x: auto; }
+.dup-item { flex: none; width: 64px; font-size: 11px; text-align: center; }
+.dup-item img, .dup-item .noimg { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; display: grid; place-items: center; background: #fff; }
+.sheet-body h3 { margin: 0 0 6px; font-size: 16px; }
+.wish-outfits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.wish-outfit { display: flex; flex-direction: column; gap: 4px; }
+.spot.is-new { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.wish-actions { grid-template-columns: auto auto 1fr; }

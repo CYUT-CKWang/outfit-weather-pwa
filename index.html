@@ -36,6 +36,12 @@
       <div id="today"></div>
     </section>
 
+    <section id="view-cart" class="view" hidden>
+      <p class="hint pad">想買的東西先拍下來，看看跟衣櫃好不好搭、有沒有重複買。</p>
+      <div id="cart-grid" class="grid"></div>
+      <button id="btn-add-wish" class="fab" aria-label="加入想買的東西">＋</button>
+    </section>
+
     <section id="view-settings" class="view" hidden>
       <div id="help" class="placeholder-card"></div>
       <form id="prefs-form" class="placeholder-card prefs">
@@ -82,6 +88,7 @@
   <nav class="tabs">
     <button data-tab="view-today" class="active">☀️<span>今日</span></button>
     <button data-tab="view-wardrobe">👕<span>衣櫃</span></button>
+    <button data-tab="view-cart">🛒<span>購物車</span></button>
     <button data-tab="view-settings">⚙️<span>設定</span></button>
   </nav>
 

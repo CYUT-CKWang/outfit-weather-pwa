@@ -3,8 +3,10 @@ import { exportRecords, importRecords } from './prefs.js';
 
 // 衣櫃資料庫：全部存在 iPhone 本機的 IndexedDB，不上傳任何伺服器。
 const DB_NAME = 'outfit-wardrobe';
-const DB_VERSION = 1;
+// 版本 2（v2.4）：只「新增」購物車用的 wishlist，原本的 items 完全不動，升級不會遺失衣櫃資料
+const DB_VERSION = 2;
 const STORE = 'items';
+const WISH = 'wishlist';
 
 let dbPromise;
 
@@ -18,19 +20,21 @@ function openDB() {
         const store = db.createObjectStore(STORE, { keyPath: 'id' });
         store.createIndex('category', 'category');
       }
+      if (!db.objectStoreNames.contains(WISH)) db.createObjectStore(WISH, { keyPath: 'id' });
     };
+    req.onblocked = () => console.warn('資料庫升級等待中：請關掉其他開著這個 App 的分頁');
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
   return dbPromise;
 }
 
-function tx(mode, fn) {
+function tx(mode, fn, storeName = STORE) {
   return openDB().then(
     (db) =>
       new Promise((resolve, reject) => {
-        const t = db.transaction(STORE, mode);
-        const store = t.objectStore(STORE);
+        const t = db.transaction(storeName, mode);
+        const store = t.objectStore(storeName);
         const result = fn(store);
         t.oncomplete = () => resolve(result && 'result' in result ? result.result : result);
         t.onerror = () => reject(t.error);
@@ -49,6 +53,25 @@ export const getItem = (id) => tx('readonly', (s) => s.get(id));
 export async function listItems() {
   const items = await tx('readonly', (s) => s.getAll());
   return items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+
+// ---- 購物車（想買的東西，跟衣櫃分開存） ----
+export const saveWish = (item) => tx('readwrite', (s) => s.put({ ...item, updatedAt: Date.now() }), WISH);
+export const deleteWish = (id) => tx('readwrite', (s) => s.delete(id), WISH);
+export const getWish = (id) => tx('readonly', (s) => s.get(id), WISH);
+export async function listWish() {
+  const items = await tx('readonly', (s) => s.getAll(), WISH);
+  return items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+// 已購買：加進衣櫃，再從購物車移除（先存再刪，中途失敗也不會遺失）
+export async function moveWishToWardrobe(id) {
+  const w = await getWish(id);
+  if (!w) return null;
+  const { price, seenAt, ...rest } = w;
+  const item = { ...rest, createdAt: Date.now(), notes: [rest.notes, price ? `購入價 ${price}` : '', seenAt ? `在 ${seenAt} 買的` : ''].filter(Boolean).join('；') };
+  await saveItem(item);
+  await deleteWish(id);
+  return item;
 }
 
 // ---- 備份 / 還原（照片轉成 base64 一起存進 JSON） ----
@@ -97,7 +120,11 @@ export async function exportBackup() {
   for (const it of items) {
     out.push({ ...it, photo: it.photo ? await blobToDataURL(it.photo) : null });
   }
-  return new Blob([JSON.stringify({ app: 'outfit-weather-pwa', version: 1, exportedAt: new Date().toISOString(), items: out, records: exportRecords() })], {
+  const wish = [];
+  for (const it of await listWish()) {
+    wish.push({ ...it, photo: it.photo ? await blobToDataURL(it.photo) : null });
+  }
+  return new Blob([JSON.stringify({ app: 'outfit-weather-pwa', version: 1, exportedAt: new Date().toISOString(), items: out, wish, records: exportRecords() })], {
     type: 'application/json',
   });
 }
@@ -110,6 +137,12 @@ export async function importBackup(file) {
     if (!it || typeof it.id !== 'string' || !it.id) continue;
     await saveItem({ ...sanitizeItem(it), photo: dataURLToBlob(it.photo) });
     count++;
+  }
+  if (Array.isArray(data.wish)) {
+    for (const it of data.wish) {
+      if (!it || typeof it.id !== 'string' || !it.id) continue;
+      await saveWish({ ...sanitizeItem(it), price: str(String(it.price ?? ''), 20), seenAt: str(it.seenAt, 100), photo: dataURLToBlob(it.photo) });
+    }
   }
   importRecords(data.records);
   return count;

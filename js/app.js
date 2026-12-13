@@ -1,4 +1,5 @@
-import { saveItem, deleteItem, getItem, listItems, newId, exportBackup, importBackup, requestPersistence } from './db.js';
+import { saveItem, deleteItem, getItem, listItems, newId, exportBackup, importBackup, requestPersistence, saveWish, deleteWish, getWish } from './db.js';
+import { renderCart, openWishDetail } from './cart.js';
 import { extractColors, pickColorAt, describeColor } from './color.js';
 import { guessCategory } from './classify.js';
 import { COLOR_FAMILIES } from './color.js';
@@ -153,8 +154,10 @@ async function resizePhoto(file, max = 1000) {
 }
 
 // ---------- 新增 / 編輯 ----------
-async function openEditor(id) {
-  const existing = id ? await getItem(id) : null;
+// mode：'wardrobe'（衣櫃）或 'wish'（購物車）
+async function openEditor(id, mode = 'wardrobe') {
+  const isWish = mode === 'wish';
+  const existing = id ? await (isWish ? getWish(id) : getItem(id)) : null;
   const item = existing || {
     id: newId(), createdAt: Date.now(), photo: null, colors: [], category: '', sub: '', warmth: 2,
     seasons: [], styles: [], name: '', brand: '', productCode: '', notes: '',
@@ -260,7 +263,16 @@ async function openEditor(id) {
     el('div', { class: 'checks' }, options.map((o) =>
       el('label', { class: 'check' }, el('input', { type: 'checkbox', name, value: o, checked: selected.includes(o) }), o)));
 
+  const wishFields = isWish ? [
+    el('div', { class: 'field' }, el('span', { class: 'label' }, '價格（選填）'), el('input', { name: 'price', inputmode: 'numeric', placeholder: '例如 990', value: item.price || '' })),
+    el('div', { class: 'field' }, el('span', { class: 'label' }, '在哪裡看到（選填）'), el('input', { name: 'seenAt', placeholder: '例如 UNIQLO 信義店、IG', value: item.seenAt || '' })),
+  ] : [];
+
   form.append(
+    // 右上角 ✕：不儲存直接返回
+    el('div', { class: 'editor-head' },
+      el('strong', {}, isWish ? (existing ? '編輯想買的東西' : '加入購物車') : (existing ? '編輯衣物' : '新增衣物')),
+      el('button', { type: 'button', class: 'close-x', 'aria-label': '關閉，返回', onclick: () => close() }, '✕')),
     el('label', { class: 'photo-label' }, photoBox, fileInput),
     el('div', { class: 'field' }, el('span', { class: 'label' }, '顏色（第一個是主色，點一下設為主色）'), colorRow),
     el('div', { class: 'field' }, el('span', { class: 'label' }, '類別'), el('div', { class: 'row' }, catSelect, aiBtn), aiStatus),
@@ -271,11 +283,12 @@ async function openEditor(id) {
     el('div', { class: 'field' }, el('span', { class: 'label' }, '適合季節'), checkGroup('seasons', SEASONS, item.seasons || [])),
     el('div', { class: 'field' }, el('span', { class: 'label' }, '風格'), checkGroup('styles', STYLES, item.styles || [])),
     el('div', { class: 'field' }, el('span', { class: 'label' }, '品牌'), brandField.el),
+    ...wishFields,
     el('div', { class: 'field' }, el('span', { class: 'label' }, '備註'), el('textarea', { name: 'notes', rows: 2 }, item.notes || '')),
     el('div', { class: 'actions' },
       existing ? el('button', { type: 'button', class: 'btn danger', onclick: async () => {
         if (!confirm('確定刪除這件？')) return;
-        await deleteItem(item.id); close(); toast('已刪除');
+        await (isWish ? deleteWish(item.id) : deleteItem(item.id)); close(); toast('已刪除');
       } }, '刪除') : el('span'),
       el('button', { type: 'button', class: 'btn', onclick: () => close() }, '取消'),
       el('button', { type: 'submit', class: 'btn primary' }, '儲存'))
@@ -296,16 +309,23 @@ async function openEditor(id) {
       brand: brandField.value,
       // 商品編號欄位已從畫面拿掉，舊資料保留不動
       notes: fd.get('notes').trim(),
+      ...(isWish ? { price: (fd.get('price') || '').trim().slice(0, 20), seenAt: (fd.get('seenAt') || '').trim().slice(0, 100) } : {}),
     });
-    await saveItem(item);
-    close();
-    toast('已存進衣櫃');
+    if (isWish) {
+      await saveWish(item);
+      close();
+      openWishDetail(item.id, cartHooks); // 存好馬上看評估
+    } else {
+      await saveItem(item);
+      close();
+      toast('已存進衣櫃');
+    }
   };
 
   function close() {
     if (photoUrl) URL.revokeObjectURL(photoUrl);
     dlg.close();
-    renderWardrobe();
+    if (isWish) renderCart(cartHooks); else renderWardrobe();
   }
 
   await renderPhoto();
@@ -371,6 +391,9 @@ function setupPrefs() {
   });
 }
 
+// ---------- 購物車 ----------
+const cartHooks = { onEdit: (id) => openEditor(id, 'wish'), toast, onMoved: () => renderWardrobe() };
+
 // ---------- 啟動 ----------
 function setupTabs() {
   document.querySelectorAll('[data-tab]').forEach((b) =>
@@ -379,10 +402,12 @@ function setupTabs() {
       document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== b.dataset.tab));
       if (b.dataset.tab === 'view-today') renderToday();
       if (b.dataset.tab === 'view-settings') renderRecapAll($('#recap'));
+      if (b.dataset.tab === 'view-cart') renderCart(cartHooks);
     }));
 }
 
 $('#btn-add').onclick = () => openEditor(null);
+$('#btn-add-wish').onclick = () => openEditor(null, 'wish');
 setupTabs();
 setupSettings();
 setupPrefs();
