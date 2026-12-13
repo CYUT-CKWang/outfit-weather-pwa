@@ -1,4 +1,4 @@
-// 右側「參考穿搭」：從 data/inspo.json（排程自動整理的 StyleHint / Pinkoi 參考資料）挑最像的一張。
+// 右側「參考穿搭」：從 data/inspo.json（排程自動整理的 StyleHint（UNIQLO、GU）/ WEAR / Pinkoi 參考資料）挑最像的一張。
 // 找不到或不確定時，顯示搜尋按鈕，並讓使用者按「像／不像」，App 會記住。
 import { COLOR_FAMILIES } from './color.js';
 import { loadPrefs } from './prefs.js';
@@ -17,7 +17,7 @@ export function loadInspo() {
 }
 
 // 只接受 https 圖片與已知網站的連結，避免資料被竄改時塞進奇怪的網址
-const OK_HOSTS = ['www.stylehint.com', 'api.stylehint.com', 'im.uniqlo.com', 'www.pinkoi.com', 'cdn01.pinkoi.com', 'cdn02.pinkoi.com', 'cdn03.pinkoi.com', 'cdn04.pinkoi.com'];
+const OK_HOSTS = ['www.stylehint.com', 'api.stylehint.com', 'im.uniqlo.com', 'www.pinkoi.com', 'cdn01.pinkoi.com', 'cdn02.pinkoi.com', 'cdn03.pinkoi.com', 'cdn04.pinkoi.com', 'wear.jp', 'images.wear2.jp'];
 function okUrl(u) {
   try { const x = new URL(u); return x.protocol === 'https:' && OK_HOSTS.includes(x.hostname); } catch (_) { return false; }
 }
@@ -83,6 +83,14 @@ function searchLinks(o) {
     h('a', { class: 'btn small', target: '_blank', rel: 'noopener', href: `https://www.pinkoi.com/search?q=${encodeURIComponent(keyword(o))}` }, 'Pinkoi 找類似 ↗'));
 }
 
+// 來源標籤：StyleHint 的穿搭有 GU 單品就標 GU
+function srcLabel(e) {
+  if (e.source === 'pinkoi') return 'Pinkoi';
+  if (e.source === 'wear') return 'WEAR';
+  const b = Array.isArray(e.brands) ? e.brands : [];
+  return b.includes('GU') ? (b.includes('UNIQLO') ? 'StyleHint・UNIQLO＋GU' : 'StyleHint・GU') : 'StyleHint';
+}
+
 // used：同一頁已經用掉的參考照（避免三套出現同一張）
 export function refPanel(o, used = new Set()) {
   const box = h('div', { class: 'ref' }, h('div', { class: 'ref-title' }, '參考穿搭'), h('div', { class: 'ref-loading' }, '…'));
@@ -123,7 +131,7 @@ export function refPanel(o, used = new Set()) {
       slot.append(
         h('a', { href: cur.e.url, target: '_blank', rel: 'noopener', class: 'ref-img' },
           h('img', { src: cur.e.img, alt: '參考穿搭', loading: 'lazy', referrerpolicy: 'no-referrer' })),
-        h('div', { class: 'ref-src' }, cur.e.source === 'pinkoi' ? 'Pinkoi' : 'StyleHint'));
+        h('div', { class: 'ref-src' }, srcLabel(cur.e)));
       if (!sure) {
         slot.append(h('div', { class: 'ref-ask' }, h('span', {}, '這張像嗎？'),
           h('button', { class: 'mini-btn', onclick: () => { saveFeedback(sig, cur.e.id, true); fb[cur.e.id] = 1; show(); } }, '👍'),

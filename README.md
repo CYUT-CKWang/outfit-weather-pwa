@@ -5,7 +5,7 @@
 - **全部免費**：照片辨識在 iPhone 上執行，不呼叫付費 AI；網站用 GitHub Pages 免費架設。
 - **資料只在你的手機**：衣服照片與資料存在 iPhone 本機（IndexedDB），不會上傳到 GitHub 或任何伺服器。可在「設定」匯出備份。
 
-**目前版本：v2.4**（2026-12-13）
+**目前版本：v2.5**（2026-12-13）
 
 ## 怎麼使用
 
@@ -18,6 +18,9 @@
 7. 衣櫃資料只存在這支 iPhone，記得偶爾匯出備份。
 
 ## 版本更新說明
+
+### v2.5（2026-12-13）
+- 參考穿搭新增 WEAR（日本穿搭網站，男女熱門穿搭約 80 套）和 StyleHint 日本熱門（GU 穿搭多），參考照下方標示來源。
 
 ### v2.4（2026-12-13）
 - 新增「購物車」分頁：拍下想買的東西（可填價格、在哪裡看到），自動評估能跟衣櫃搭出幾套、最好看的 3 套（人體模型）和一句結論；衣櫃已有同類別同色系時提醒小心重複買；「已購買，移到衣櫃」一鍵加入衣櫃。
@@ -45,7 +48,7 @@
 - 每套穿搭右邊顯示參考穿搭照，並可一鍵搜尋 StyleHint／Pinkoi。
 - 資安加強：AI 辨識程式改放在本站 `vendor/`（不再從外部 CDN 載入）、查天氣只送約 1 公里精度的位置、還原備份會檢查內容、加上內容安全政策（CSP）。
 
-- 參考穿搭資料：每天台灣時間早上 5 點，GitHub Actions 自動到 StyleHint（熱門穿搭約 150 套）和 Pinkoi（「顏色＋類別」搜尋約 290 件）整理圖片網址與單品，存到 `data/inspo.json`。只存網址，不存圖片本身；StyleHint 的圖片網址約 5 天失效，所以要每天更新。也可以到 GitHub 的 **Actions → 更新參考穿搭 → Run workflow** 手動更新。
+- 參考穿搭資料：每天台灣時間早上 5 點，GitHub Actions 自動到 StyleHint（台灣＋日本熱門穿搭約 220 套，含 UNIQLO 和 GU）、WEAR（男女熱門穿搭約 80 套）和 Pinkoi（「顏色＋類別」搜尋約 290 件）整理圖片網址與單品，存到 `data/inspo.json`。只存網址，不存圖片本身；StyleHint 的圖片網址約 5 天失效，所以要每天更新。也可以到 GitHub 的 **Actions → 更新參考穿搭 → Run workflow** 手動更新。
 - 設定頁可以選參考穿搭照要看「男女都看／女生／男生」。
 
 ### v1（2026-12-12）
@@ -102,8 +105,8 @@ js/help.js            使用說明與版本紀錄
 js/recap.js           季節回顧（每季最常出現的組合）
 js/mannequin.js       人體模型與點單品放大
 js/cart.js            購物車與搭配評估
-data/inspo.json       參考穿搭資料（StyleHint / Pinkoi，每天自動更新）
-scripts/              抓 StyleHint、Pinkoi 參考資料的程式
+data/inspo.json       參考穿搭資料（StyleHint / WEAR / Pinkoi，每天自動更新）
+scripts/              抓 StyleHint、WEAR、Pinkoi 參考資料的程式
 .github/workflows/    每天自動更新參考資料的排程
 vendor/transformers/  AI 辨識套件（自己提供，不走 CDN）
 icons/                App 圖示

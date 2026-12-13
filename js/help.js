@@ -1,7 +1,13 @@
 // 使用說明與版本更新紀錄（設定頁最上面），更新後第一次打開會提示
-export const APP_VERSION = 'v2.4';
+export const APP_VERSION = 'v2.5';
 
 export const CHANGELOG = [
+  {
+    v: 'v2.5', date: '2026-12-13', notes: [
+      '參考穿搭多了兩個來源：日本最大的穿搭網站 WEAR，以及 StyleHint 上的 GU 穿搭',
+      '參考照下方會標出來源（StyleHint・GU、WEAR、Pinkoi），點照片可以到原網站看單品',
+    ],
+  },
   {
     v: 'v2.4', date: '2026-12-13', notes: [
       '新增「購物車」：在外面看到想買的東西先拍下來，App 會算出能跟衣櫃搭出幾套，用人體模型列出最好看的 3 套，並給一句結論',
