@@ -83,7 +83,8 @@ function searchLinks(o) {
     h('a', { class: 'btn small', target: '_blank', rel: 'noopener', href: `https://www.pinkoi.com/search?q=${encodeURIComponent(keyword(o))}` }, 'Pinkoi 找類似 ↗'));
 }
 
-export function refPanel(o) {
+// used：同一頁已經用掉的參考照（避免三套出現同一張）
+export function refPanel(o, used = new Set()) {
   const box = h('div', { class: 'ref' }, h('div', { class: 'ref-title' }, '參考穿搭'), h('div', { class: 'ref-loading' }, '…'));
   loadInspo().then((list) => {
     box.querySelector('.ref-loading')?.remove();
@@ -95,8 +96,25 @@ export function refPanel(o) {
       .map((e) => ({ e, s: score(o, e) + (fb[e.id] === 1 ? 5 : 0) }))
       .filter((x) => x.s > 0)
       .sort((a, b) => b.s - a.s);
-    let idx = 0;
     const slot = h('div', { class: 'ref-slot' });
+    // 從 from 開始找下一張「別套沒用過」的照片
+    const nextFree = (from) => {
+      for (let k = 0; k < ranked.length; k++) {
+        const j = (from + k) % ranked.length;
+        if (!used.has(ranked[j].e.id)) return j;
+      }
+      return -1;
+    };
+    let idx = ranked.length ? nextFree(0) : -1;
+    if (idx >= 0) used.add(ranked[idx].e.id);
+    const move = (dropCurrent) => {
+      const cur = ranked[idx];
+      if (cur) used.delete(cur.e.id);
+      if (dropCurrent) ranked.splice(idx, 1); else idx++;
+      idx = ranked.length ? nextFree(idx % ranked.length) : -1;
+      if (idx >= 0) used.add(ranked[idx].e.id);
+      show();
+    };
     const show = () => {
       slot.replaceChildren();
       const cur = ranked[idx];
@@ -109,9 +127,9 @@ export function refPanel(o) {
       if (!sure) {
         slot.append(h('div', { class: 'ref-ask' }, h('span', {}, '這張像嗎？'),
           h('button', { class: 'mini-btn', onclick: () => { saveFeedback(sig, cur.e.id, true); fb[cur.e.id] = 1; show(); } }, '👍'),
-          h('button', { class: 'mini-btn', onclick: () => { saveFeedback(sig, cur.e.id, false); idx++; show(); } }, '👎')));
+          h('button', { class: 'mini-btn', onclick: () => { saveFeedback(sig, cur.e.id, false); move(true); } }, '👎')));
       } else if (ranked.length > 1) {
-        slot.append(h('button', { class: 'mini-btn wide', onclick: () => { idx = (idx + 1) % ranked.length; show(); } }, '換一張'));
+        slot.append(h('button', { class: 'mini-btn wide', onclick: () => move(false) }, '換一張'));
       }
     };
     show();
