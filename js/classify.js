@@ -1,7 +1,9 @@
 // 免費的裝置端 AI 類別辨識：用開源 CLIP 模型在 iPhone 上直接跑（transformers.js）。
 // 第一次使用會下載模型（約 150 MB，之後會快取），之後可離線使用，不會產生任何費用。
 
-const LIB_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+// 套件檔放在本站 vendor/ 裡自己提供（@huggingface/transformers 3.8.1），不從外部 CDN 載入程式碼，避免 CDN 被竄改。
+const VENDOR = new URL('../vendor/transformers/', import.meta.url).href;
+const LIB_URL = VENDOR + 'transformers.min.js';
 const MODEL_ID = 'Xenova/clip-vit-base-patch32';
 
 // 英文描述 → App 內的類別、細項
@@ -45,6 +47,7 @@ async function getClassifier(onProgress) {
     classifierPromise = (async () => {
       const { pipeline, env } = await import(LIB_URL);
       env.allowLocalModels = false;
+      env.backends.onnx.wasm.wasmPaths = VENDOR; // 執行引擎也用本站的檔案
       return pipeline('zero-shot-image-classification', MODEL_ID, {
         dtype: 'q8',
         progress_callback: (p) => {
