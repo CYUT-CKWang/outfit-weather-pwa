@@ -26,7 +26,7 @@ main { padding: 0 14px; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .card { border: 0; padding: 0; background: var(--card); border-radius: var(--radius); overflow: hidden;
   text-align: left; box-shadow: 0 1px 3px rgba(0,0,0,.06); font: inherit; color: inherit; }
-.card img, .card .noimg { width: 100%; aspect-ratio: 3/4; object-fit: cover; display: block; background: #eee; }
+.card img, .card .noimg { width: 100%; aspect-ratio: 1/1; object-fit: cover; display: block; background: #eee; }
 .card .noimg { display: grid; place-items: center; color: var(--muted); font-size: 12px; }
 .card-info { display: flex; align-items: center; gap: 6px; padding: 6px 8px; font-size: 12px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -111,3 +111,42 @@ dialog#editor::backdrop { background: rgba(0,0,0,.35); }
 .btn.wide { width: 100%; margin: 14px 0 6px; }
 .prefs { display: flex; flex-direction: column; gap: 14px; }
 .prefs select { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
+
+/* ---------- v2：縮圖標籤、自動小圖 ---------- */
+.card { position: relative; }
+.cat-tag { position: absolute; top: 6px; left: 6px; background: rgba(43,38,34,.78); color: #fff; font-size: 11px;
+  padding: 2px 7px; border-radius: 999px; pointer-events: none; }
+.noimg.gen { display: grid; place-items: center; background: #f3eee8; }
+.cat-icon { width: 62%; height: 62%; }
+
+/* ---------- v2：穿搭由上往下＋右側參考照 ---------- */
+.outfit-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; align-items: start; }
+.body { display: flex; flex-direction: column; gap: 6px; }
+.body-row { display: grid; grid-template-columns: 1fr 40px; gap: 4px; align-items: center; }
+.body-main { display: flex; justify-content: center; gap: 6px; }
+.body-side { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.body .piece { width: 72px; }
+.body .piece img, .body .piece .noimg { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; }
+.body .piece span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.body .piece.small { width: 40px; }
+.body .piece.small img, .body .piece.small .noimg { width: 40px; height: 40px; border-radius: 8px; }
+.row-waist .piece.small { width: 72px; }
+.row-waist .piece.small img, .row-waist .piece.small .noimg { width: 72px; height: 26px; }
+.ref { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ref-title { font-size: 12px; color: var(--muted); }
+.ref-img img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; display: block; background: #eee; }
+.ref-src { font-size: 11px; color: var(--muted); }
+.ref-ask { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.ref-links { display: flex; flex-direction: column; gap: 6px; }
+.ref-links .btn.small { font-size: 12px; padding: 7px 8px; }
+.mini-btn { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 13px; }
+.mini-btn.wide { width: 100%; }
+.tip.update { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; background: #eaf4ea; border-color: #bfdcbf; }
+.tip[hidden] { display: none; }
+.linkish { border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; padding: 0 4px; }
+
+/* ---------- v2：說明 ---------- */
+.help summary { font-weight: 600; font-size: 16px; padding: 4px 0; }
+.help ol, .help ul { padding-left: 20px; line-height: 1.7; font-size: 14px; margin: 6px 0; }
+.help + .help { margin-top: 8px; }
+.ver { margin-top: 8px; font-size: 14px; }

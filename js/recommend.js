@@ -107,6 +107,8 @@ function itemFit(it, needs, ctx) {
     if (!isNeutral(famOf(it))) s -= 3; // 亮色褲裙比較難穿，稍微降低
     if (needs.band === 'cold') s += it.warmth === 1 ? -4 : 2;
   }
+  if (it.category === 'hat' && ['hot', 'warm'].includes(needs.band) && it.warmth === 3) s -= 8; // 熱天不戴毛帽
+  if (it.category === 'hat' && needs.band === 'cold' && it.warmth === 1) s -= 3;
   if (needs.rainy && it.category === 'shoes' && isSuede(it)) s -= 6;
   if (needs.rainy && ['bottom', 'skirt'].includes(it.category) && famOf(it) === 'white') s -= 4;
   if (ctx.occasion && it.styles && it.styles.length) s += it.styles.includes(ctx.occasion) ? 4 : 0;
@@ -215,6 +217,22 @@ export function recommend(wardrobe, weather, { prefs = {}, festival = null, date
     pick(() => true, '換個感覺');
     if (picked.length === before) break;
   }
+  // 帽子、配件（手錶/飾品/眼鏡/皮帶）：最後再加，顏色不能破壞整體；每套輪流用不同件
+  const rank = (arr) => arr.map((it) => ({ it, s: itemFit(it, needs, ctx) })).sort((a, b) => b.s - a.s).map((x) => x.it);
+  const hats = rank([...by('hat'), ...by('accessory').filter((a) => subHas(a, '帽'))]);
+  const accs = rank(by('accessory').filter((a) => !subHas(a, '圍巾', '帽')));
+  const wantHat = (weather.uv ?? 0) >= 6 || needs.band === 'cold';
+  const rotate = (arr, n) => arr.slice(n % arr.length).concat(arr.slice(0, n % arr.length));
+  picked.forEach((o, idx) => {
+    if (hats.length && (wantHat || idx === 1)) {
+      const hat = rotate(hats, idx).find((x) => !colorHarmony([...o.items, x]).reject);
+      if (hat) { o.items = [...o.items, hat]; o.hat = hat; o.hatReason = wantHat ? ((weather.uv ?? 0) >= 6 ? '紫外線強，戴帽子防曬' : '天冷戴帽子保暖') : null; }
+    }
+    if (accs.length) {
+      const acc = rotate(accs, idx).find((x) => !colorHarmony([...o.items, x]).reject);
+      if (acc) { o.items = [...o.items, acc]; o.acc = acc; }
+    }
+  });
   // 「有點變化」沒找到時，第二套用通用標籤
   return { needs, outfits: picked.slice(0, 3).map((o) => ({ ...o, reasons: explain(o, needs, weather, festival) })), missing };
 }
@@ -225,6 +243,7 @@ function explain(o, needs, weather, festival) {
   if (o.harmony.note) r.push(o.harmony.note);
   if (o.outer) r.push(needs.outer === 'required' ? '體感偏涼，要穿外套' : '早晚溫差大，帶件外套方便穿脫');
   if (o.scarf) r.push('天冷加圍巾保暖');
+  if (o.hatReason) r.push(o.hatReason);
   if (needs.rainy) r.push('可能下雨，記得帶傘');
   if (festival && festival.tip && o.label.includes(festival.name)) r.push(festival.tip);
   return r;
@@ -239,7 +258,7 @@ export function itemName(i) {
   return n.includes(color) ? n : `${color}${n}`;
 }
 export function outfitSentence(o) {
-  return [o.outer, o.top, o.dress, o.bottom, o.shoes, o.scarf].filter(Boolean).map(itemName).join('、');
+  return [o.hat, o.scarf, o.outer, o.top, o.dress, o.bottom, o.shoes, o.bag, o.acc].filter(Boolean).map(itemName).join('、');
 }
 export function speechText(weather, outfits, festival) {
   const lines = [];
