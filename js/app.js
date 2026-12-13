@@ -5,8 +5,11 @@ import { COLOR_FAMILIES } from './color.js';
 import { TW_CITIES } from './weather.js';
 import { loadPrefs, savePrefs } from './prefs.js';
 import { renderToday } from './today.js';
+import { categoryIcon } from './icons.js';
+import { renderHelp, checkNewVersion } from './help.js';
 
 export const CATEGORIES = {
+  hat: '帽子',
   top: '上衣',
   outer: '外套',
   bottom: '褲子',
@@ -75,7 +78,9 @@ async function renderWardrobe() {
     const primary = it.colors && it.colors[0];
     grid.append(
       el('button', { class: 'card', onclick: () => openEditor(it.id) },
-        it.photo ? el('img', { src: blobUrl(it.photo), alt: it.name || '', loading: 'lazy' }) : el('div', { class: 'noimg' }, '無照片'),
+        it.photo ? el('img', { src: blobUrl(it.photo), alt: it.name || '', loading: 'lazy' })
+          : el('div', { class: 'noimg gen' }, categoryIcon(it.category, primary && primary.hex, `${it.sub || ''}${it.name || ''}`)),
+        el('span', { class: 'cat-tag' }, CATEGORIES[it.category] || '未分類'),
         el('div', { class: 'card-info' },
           primary ? el('span', { class: 'dot', style: `background:${primary.hex}` }) : null,
           el('span', {}, it.name || it.sub || CATEGORIES[it.category] || '未分類')
@@ -312,6 +317,7 @@ function setupPrefs() {
   form.weekdayOccasion.value = p.weekdayOccasion;
   form.weekendOccasion.value = p.weekendOccasion;
   form.commute.value = p.commute;
+  form.refGender.value = p.refGender;
   form.querySelectorAll('[name=avoidColors]').forEach((c) => (c.checked = p.avoidColors.includes(c.value)));
   form.addEventListener('change', () => {
     const fd = new FormData(form);
@@ -319,7 +325,7 @@ function setupPrefs() {
     Object.assign(p, {
       useGPS: form.useGPS.checked, city: fd.get('city'), sensitivity: fd.get('sensitivity'),
       weekdayOccasion: fd.get('weekdayOccasion'), weekendOccasion: fd.get('weekendOccasion'),
-      commute: fd.get('commute'), avoidColors: fd.getAll('avoidColors'),
+      commute: fd.get('commute'), avoidColors: fd.getAll('avoidColors'), refGender: fd.get('refGender'),
     });
     savePrefs(p);
     if (cityChanged) localStorage.removeItem('weather-cache');
@@ -343,6 +349,15 @@ setupSettings();
 setupPrefs();
 renderWardrobe();
 renderToday();
+renderHelp($('#help'));
+const newVer = checkNewVersion();
+if (newVer) {
+  const tip = $('#update-tip');
+  tip.append(el('strong', {}, `已更新到 ${newVer.v}！`), ' ', newVer.notes[0], '⋯ ',
+    el('button', { class: 'linkish', onclick: () => { document.querySelector('[data-tab=view-settings]').click(); tip.hidden = true; } }, '看全部更新'),
+    el('button', { class: 'linkish', 'aria-label': '關閉', onclick: () => { tip.hidden = true; } }, '✕'));
+  tip.hidden = false;
+}
 requestPersistence();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');

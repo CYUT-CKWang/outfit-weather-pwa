@@ -10,6 +10,7 @@ export const DEFAULT_PREFS = {
   weekendOccasion: '休閒',
   commute: 'transit', // scooter | transit | car | walk
   avoidColors: [],
+  refGender: 'any', // 參考穿搭照：any | women | men
 };
 
 export function loadPrefs() {

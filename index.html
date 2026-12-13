@@ -2,6 +2,8 @@
 <html lang="zh-Hant-TW">
 <head>
   <meta charset="utf-8" />
+  <!-- 安全政策：只允許載入本站程式，並只連天氣（Open-Meteo）與 AI 模型（Hugging Face） -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://api.stylehint.com https://im.uniqlo.com https://cdn01.pinkoi.com https://cdn02.pinkoi.com https://cdn03.pinkoi.com https://cdn04.pinkoi.com; connect-src 'self' blob: data: https://api.open-meteo.com https://huggingface.co https://*.huggingface.co https://*.hf.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f6f1ea" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -18,6 +20,7 @@
     <h1>今天穿什麼</h1>
   </header>
 
+  <div id="update-tip" class="tip update" hidden></div>
   <div id="install-tip" class="tip" hidden>
     在 Safari 點下方「分享」按鈕 → 「加入主畫面」，就能像 App 一樣使用。
   </div>
@@ -34,6 +37,7 @@
     </section>
 
     <section id="view-settings" class="view" hidden>
+      <div id="help" class="placeholder-card"></div>
       <form id="prefs-form" class="placeholder-card prefs">
         <h2>我的偏好</h2>
         <div class="field"><span class="label">位置</span>
@@ -54,6 +58,11 @@
           <select name="commute">
             <option value="scooter">騎機車</option><option value="transit">捷運/公車</option>
             <option value="car">開車</option><option value="walk">走路/腳踏車</option>
+          </select>
+        </div>
+        <div class="field"><span class="label">參考穿搭照</span>
+          <select name="refGender">
+            <option value="any">男女都看</option><option value="women">女生穿搭</option><option value="men">男生穿搭</option>
           </select>
         </div>
         <div class="field"><span class="label">不想穿的顏色</span><div id="avoid-colors" class="checks"></div></div>

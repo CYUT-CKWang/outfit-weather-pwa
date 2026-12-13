@@ -4,6 +4,8 @@ import { getTodayWeather } from './weather.js';
 import { getFestival, upcomingFestival } from './festivals.js';
 import { recommend, speechText, itemName } from './recommend.js';
 import { loadPrefs, occasionFor, recentIds, recordWear, wornToday } from './prefs.js';
+import { categoryIcon } from './icons.js';
+import { refPanel } from './inspo.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const todayStr = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
@@ -11,7 +13,29 @@ let shownIds = [];
 let urls = [];
 let lastSpeech = '';
 
-const ROLE = [['outer', '外套'], ['top', '上衣'], ['dress', '洋裝'], ['bottom', '下身'], ['shoes', '鞋子'], ['bag', '包包'], ['scarf', '圍巾']];
+// 依身體位置由上往下排：每一列 = 中間的主要單品 + 右邊的小配件（眼鏡在頭旁、項鍊在脖子旁、手錶在手邊、包包在腰邊）
+const BODY = ['head', 'neck', 'upper', 'waist', 'lower', 'feet'];
+const has = (it, ...w) => w.some((x) => (it.sub || '').includes(x) || (it.name || '').includes(x));
+function accSlot(it) {
+  if (has(it, '眼鏡', '墨鏡', '耳環', '髮')) return ['head', 'side'];
+  if (has(it, '項鍊', '領帶', '領巾', '飾品')) return ['neck', 'side'];
+  if (has(it, '皮帶', '腰帶')) return ['waist', 'main'];
+  return ['upper', 'side']; // 手錶、手鍊、戒指等在手腕
+}
+function bodyRows(o) {
+  const rows = Object.fromEntries(BODY.map((k) => [k, { main: [], side: [] }]));
+  const put = (row, where, it, label) => it && rows[row][where].push([it, label]);
+  put('head', 'main', o.hat, '帽子');
+  put('neck', 'main', o.scarf, '圍巾');
+  put('upper', 'main', o.outer, '外套');
+  put('upper', 'main', o.top, '上衣');
+  put('upper', 'main', o.dress, '洋裝');
+  put('lower', 'main', o.bottom, '下身');
+  put('feet', 'main', o.shoes, '鞋子');
+  put('lower', 'side', o.bag, '包包');
+  if (o.acc) { const [row, where] = accSlot(o.acc); put(row, where, o.acc, '配件'); }
+  return BODY.map((k) => [k, rows[k]]).filter(([, r]) => r.main.length || r.side.length);
+}
 
 function h(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
@@ -93,17 +117,20 @@ export async function renderToday({ force = false, reshuffle = false } = {}) {
   result.outfits.forEach((o, idx) => {
     const ids = o.items.map((i) => i.id);
     const isWorn = worn && worn.ids.join() === ids.join();
-    const pieces = ROLE.filter(([k]) => o[k]).map(([k, label]) => {
-      const it = o[k];
+    const thumb = (it, label, small) => {
       let img;
       if (it.photo) { const u = URL.createObjectURL(it.photo); urls.push(u); img = h('img', { src: u, alt: '' }); }
-      else img = h('div', { class: 'noimg', style: `background:${(it.colors[0] || {}).hex || '#ddd'}` });
-      return h('div', { class: 'piece' }, img, h('span', {}, itemName(it) || label));
-    });
+      else img = h('div', { class: 'noimg gen' }, categoryIcon(it.category, (it.colors[0] || {}).hex, `${it.sub || ''}${it.name || ''}`));
+      return h('div', { class: 'piece' + (small ? ' small' : ''), title: itemName(it) || label }, img, small ? null : h('span', {}, itemName(it) || label));
+    };
+    const body = h('div', { class: 'body' }, bodyRows(o).map(([k, r]) =>
+      h('div', { class: `body-row row-${k}` },
+        h('div', { class: 'body-main' }, r.main.map(([it, l]) => thumb(it, l, k === 'waist'))),
+        h('div', { class: 'body-side' }, r.side.map(([it, l]) => thumb(it, l, true))))));
     root.append(
       h('div', { class: 'outfit' },
         h('div', { class: 'outfit-head' }, h('span', { class: 'badge' }, `${idx + 1}`), h('strong', {}, o.label)),
-        h('div', { class: 'pieces' }, pieces),
+        h('div', { class: 'outfit-grid' }, body, refPanel(o)),
         h('ul', { class: 'reasons' }, o.reasons.map((r) => h('li', {}, r))),
         h('button', { class: 'btn' + (isWorn ? ' primary' : ''), onclick: (e) => {
           recordWear(today, ids);

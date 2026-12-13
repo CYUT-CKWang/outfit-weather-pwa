@@ -56,7 +56,7 @@ export async function resolveLocation(prefs) {
 
 export async function fetchWeather({ lat, lon }) {
   const params = new URLSearchParams({
-    latitude: lat.toFixed(3), longitude: lon.toFixed(3), timezone: 'Asia/Taipei', forecast_days: '1',
+    latitude: lat.toFixed(2), longitude: lon.toFixed(2), // 只送到約 1 公里精度，保護位置隱私 timezone: 'Asia/Taipei', forecast_days: '1',
     current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m',
     daily: 'temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,weather_code,uv_index_max',
   });

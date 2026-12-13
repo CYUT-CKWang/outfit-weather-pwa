@@ -1,0 +1,42 @@
+# 每天台灣時間早上 5 點自動更新參考穿搭資料（StyleHint 圖片網址約 5 天失效，所以要每天重抓）
+name: 更新參考穿搭
+
+on:
+  schedule:
+    - cron: '0 21 * * *' # UTC 21:00 = 台灣 05:00
+  workflow_dispatch: {} # 也可以在 GitHub 的 Actions 頁面手動按「Run workflow」
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-inspo
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 安裝瀏覽器
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: 抓 StyleHint
+        run: node scripts/scrape-stylehint.mjs
+        continue-on-error: true
+      - name: 抓 Pinkoi
+        run: node scripts/scrape-pinkoi.mjs
+        continue-on-error: true
+      - name: 有變更就提交
+        run: |
+          if git diff --quiet data/inspo.json; then echo "沒有變更"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/inspo.json
+          git commit -m "自動更新參考穿搭資料"
+          git push

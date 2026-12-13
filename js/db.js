@@ -1,3 +1,5 @@
+import { describeColor } from './color.js';
+
 // 衣櫃資料庫：全部存在 iPhone 本機的 IndexedDB，不上傳任何伺服器。
 const DB_NAME = 'outfit-wardrobe';
 const DB_VERSION = 1;
@@ -58,9 +60,34 @@ function blobToDataURL(blob) {
   });
 }
 
-async function dataURLToBlob(url) {
-  const res = await fetch(url);
-  return res.blob();
+// 只接受備份檔裡的圖片 data URL，不會去連任何外部網址
+const IMG_DATA_URL = /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+function dataURLToBlob(url) {
+  if (typeof url !== 'string' || !IMG_DATA_URL.test(url)) return null;
+  const [head, b64] = url.split(',');
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: head.slice(5, head.indexOf(';')) });
+}
+
+// 還原時只保留 App 認得的欄位，型別不對就丟掉
+const str = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '');
+const strArr = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').map((x) => x.slice(0, 50)).slice(0, 20) : []);
+const HEX = /^#[0-9a-fA-F]{6}$/;
+function sanitizeItem(it) {
+  return {
+    id: str(it.id, 100),
+    createdAt: Number(it.createdAt) || Date.now(),
+    category: str(it.category, 30), sub: str(it.sub, 50),
+    warmth: [1, 2, 3].includes(it.warmth) ? it.warmth : 2,
+    seasons: strArr(it.seasons), styles: strArr(it.styles),
+    name: str(it.name), brand: str(it.brand, 100), productCode: str(it.productCode, 100), notes: str(it.notes, 2000),
+    colors: Array.isArray(it.colors)
+      ? it.colors.filter((c) => c && HEX.test(c.hex)).slice(0, 10)
+          .map((c) => ({ ...describeColor(c.hex.toLowerCase()), ...(typeof c.ratio === 'number' ? { ratio: c.ratio } : {}) }))
+      : [],
+  };
 }
 
 export async function exportBackup() {
@@ -79,8 +106,8 @@ export async function importBackup(file) {
   if (!data || !Array.isArray(data.items)) throw new Error('不是有效的備份檔');
   let count = 0;
   for (const it of data.items) {
-    if (!it.id) continue;
-    await saveItem({ ...it, photo: it.photo ? await dataURLToBlob(it.photo) : null });
+    if (!it || typeof it.id !== 'string' || !it.id) continue;
+    await saveItem({ ...sanitizeItem(it), photo: dataURLToBlob(it.photo) });
     count++;
   }
   return count;
