@@ -9,23 +9,24 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const OUT = new URL('../data/inspo.json', import.meta.url);
 const SITE = 'https://www.stylehint.com';
 const PAGES = Number(process.env.SH_PAGES || 2); // 每頁 100 套
-const MAX_DETAIL = Number(process.env.SH_MAX || 150); // 每天最多看幾套的單品明細
+const JP_PAGES = Number(process.env.SH_JP_PAGES || 1); // 日本熱門（GU 穿搭多）
+const MAX_DETAIL = Number(process.env.SH_MAX || 220); // 每天最多看幾套的單品明細
 const DELAY_MS = 800; // 每個請求間隔，避免造成對方負擔
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 商品名稱 → App 類別（先比對比較特定的字）
 const CAT_RULES = [
-  ['hat', /(?<!連)帽(?!T|衫|外套)|beanie|\bcap\b|\bhat\b|bucket/i],
-  ['skip', /襪|socks?|內衣|bra(?!-feel)|內褲/i],
-  ['accessory', /圍巾|披肩|領巾|scarf|stole|皮帶|腰帶|belt|手錶|眼鏡|太陽眼鏡|項鍊|耳環/i],
-  ['bag', /包|bag|tote|pouch/i],
-  ['shoes', /鞋|靴|sneaker|shoe|boot|sandal|loafer/i],
-  ['dress', /洋裝|連身|dress|jumpsuit/i],
-  ['skirt', /裙|skirt/i],
-  ['outer', /外套|大衣|夾克|羽絨|風衣|派克|開襟|西裝|jacket|coat|parka|blazer|cardigan|vest|down|blouson/i],
-  ['bottom', /褲|pants|jeans|trousers|shorts|chino|slacks/i],
-  ['top', /T恤|T 恤|襯衫|針織|毛衣|上衣|衛衣|帽T|連帽|POLO|背心|shirt|tee|sweater|knit|sweat|hoodie|blouse|top|polo|crew neck|turtleneck/i],
+  ['hat', /(?<!連)帽(?!T|衫|外套)|beanie|\bcap\b|\bhat\b|bucket|キャップ|ハット|ビーニー|ニット帽/i],
+  ['skip', /襪|socks?|內衣|bra(?!-feel)|內褲|ソックス|靴下|ショーツ\(下着|インナー/i],
+  ['accessory', /圍巾|披肩|領巾|scarf|stole|皮帶|腰帶|belt|手錶|眼鏡|太陽眼鏡|項鍊|耳環|マフラー|ストール|スカーフ|ベルト|メガネ|サングラス|ネックレス|ピアス|イヤリング|手袋/i],
+  ['bag', /包|bag|tote|pouch|バッグ|トート|ポーチ|リュック/i],
+  ['shoes', /鞋|靴|sneaker|shoe|boot|sandal|loafer|スニーカー|シューズ|ブーツ|サンダル|ローファー|パンプス/i],
+  ['dress', /洋裝|連身|dress|jumpsuit|ワンピース|オールインワン|サロペット/i],
+  ['skirt', /裙|skirt|スカート/i],
+  ['outer', /外套|大衣|夾克|羽絨|風衣|派克|開襟|西裝|jacket|coat|parka|blazer|cardigan|vest|down|blouson|ジャケット|コート|ブルゾン|パーカ(?!ー)|ダウン|カーディガン|ベスト|ジレ|アウター/i],
+  ['bottom', /褲|pants|jeans|trousers|shorts|chino|slacks|パンツ|ジーンズ|デニム(?!ジャケット|シャツ)|スラックス|ショーツ|チノ/i],
+  ['top', /T恤|T 恤|襯衫|針織|毛衣|上衣|衛衣|帽T|連帽|POLO|背心|shirt|tee|sweater|knit|sweat|hoodie|blouse|top|polo|crew neck|turtleneck|Tシャツ|シャツ|ニット|セーター|スウェット|パーカー|トレーナー|ブラウス|タンクトップ|カットソー|ポロ/i],
 ];
 export function categoryOf(name = '') {
   const hit = CAT_RULES.find(([, re]) => re.test(name));
@@ -71,19 +72,27 @@ async function main() {
     return r.json();
   }, { path, headers });
 
-  // 1. 熱門穿搭列表（台灣）
+  // 1. 熱門穿搭列表：台灣（UNIQLO 為主）＋日本（GU 的穿搭比較多）
   const list = [];
-  for (let p = 1; p <= PAGES; p++) {
-    const q = new URLSearchParams({ result_limit: '100', page: String(p), option_location_country: 'Taiwan', option_gender: '0', option_recency: '1', ranking_manner: 'daily_ranking', ie_cache_fix: String(Date.now()) });
-    const d = await get(`/v2/jp/outfit?${q}`);
-    list.push(...(d.outfit_list || []));
-    if (!d.next_page_flg) break;
-    await sleep(DELAY_MS);
+  for (const [country, pages] of [['Taiwan', PAGES], ['Japan', JP_PAGES]]) {
+    for (let p = 1; p <= pages; p++) {
+      const q = new URLSearchParams({ result_limit: '100', page: String(p), option_location_country: country, option_gender: '0', option_recency: '1', ranking_manner: 'daily_ranking', ie_cache_fix: String(Date.now()) });
+      const d = await get(`/v2/jp/outfit?${q}`);
+      list.push(...(d.outfit_list || []).map((o) => ({ ...o, _country: country })));
+      if (!d.next_page_flg) break;
+      await sleep(DELAY_MS);
+    }
   }
+  const seenIds = new Set();
+  const uniq = list.filter((o) => !seenIds.has(o.id_outfit) && seenIds.add(o.id_outfit));
+  // 台灣和日本交錯，讓兩邊都有
+  const tw = uniq.filter((o) => o._country === 'Taiwan'), jp = uniq.filter((o) => o._country === 'Japan');
+  const mixed = [];
+  for (let i = 0; i < Math.max(tw.length, jp.length); i++) { if (tw[i]) mixed.push(tw[i]); if (jp[i]) mixed.push(jp[i]); }
 
   // 2. 每套的單品明細（類別、顏色、性別）
   const out = [];
-  for (const o of list.slice(0, MAX_DETAIL)) {
+  for (const o of mixed.slice(0, MAX_DETAIL)) {
     try {
       const d = await get(`/v1/jp/outfit/${o.id_outfit}`);
       const items = (d.tagged_item_list || []).map((t) => ({
@@ -95,6 +104,7 @@ async function main() {
       const g = (d.tagged_item_list || []).map((t) => t.gender);
       const w = g.filter((x) => x === 'WOMEN').length, m = g.filter((x) => x === 'MEN').length;
       const gender = w > m ? 'women' : m > w ? 'men' : '';
+      const brands = [...new Set((d.tagged_item_list || []).map((t) => t.brand_name).filter(Boolean))];
       const img = o.source_image_url;
       if (items.length && img) {
         out.push({
@@ -105,6 +115,7 @@ async function main() {
           expires: expiresOf(img),
           gender,
           stars: o.star_count || 0,
+          brands,
           items,
         });
       }
@@ -120,7 +131,7 @@ async function main() {
   try { others = JSON.parse(readFileSync(OUT, 'utf8')).items.filter((x) => x.source !== 'stylehint'); } catch (_) {}
   if (out.length < 10) throw new Error(`只抓到 ${out.length} 套，可能網站改版，保留舊資料`);
   writeFileSync(OUT, JSON.stringify({ updated: new Date().toISOString(), items: [...out, ...others] }, null, 0) + '\n');
-  console.log(`StyleHint：列表 ${list.length} 套，存入 ${out.length} 套`);
+  console.log(`StyleHint：列表 ${uniq.length} 套，存入 ${out.length} 套（含 GU ${out.filter((x) => x.brands.includes('GU')).length} 套）`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e); process.exit(1); });

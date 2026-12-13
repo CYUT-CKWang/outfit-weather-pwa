@@ -16,7 +16,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,6 +31,9 @@ jobs:
         continue-on-error: true
       - name: 抓 Pinkoi
         run: node scripts/scrape-pinkoi.mjs
+        continue-on-error: true
+      - name: 抓 WEAR
+        run: node scripts/scrape-wear.mjs
         continue-on-error: true
       - name: 有變更就提交
         run: |
