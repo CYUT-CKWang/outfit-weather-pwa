@@ -23,6 +23,42 @@ export const CATEGORIES = {
 const WARMTH = { 1: '薄', 2: '中', 3: '厚' };
 const SEASONS = ['春', '夏', '秋', '冬'];
 const STYLES = ['休閒', '上班', '正式', '運動', '約會', '街頭'];
+// 名稱下拉選單：依類別給常見品項，最後可以「其他（自己輸入）」
+const NAME_OPTIONS = {
+  hat: ['棒球帽', '漁夫帽', '毛帽', '紳士帽', '貝雷帽'],
+  top: ['T 恤', '長袖 T 恤', '襯衫', '毛衣/針織', '帽 T', '大學 T', 'POLO 衫', '背心'],
+  outer: ['夾克', '大衣', '羽絨外套', '西裝外套', '開襟衫', '風衣', '牛仔外套', '刷毛外套'],
+  bottom: ['牛仔褲', '長褲', '寬褲', '卡其褲', '短褲', '運動褲'],
+  skirt: ['長裙', '短裙', '百褶裙', '牛仔裙'],
+  dress: ['洋裝', '連身褲'],
+  shoes: ['運動鞋', '皮鞋', '靴子', '涼鞋', '樂福鞋', '拖鞋'],
+  bag: ['後背包', '托特包', '側背包', '腰包', '手提包'],
+  accessory: ['圍巾', '皮帶', '手錶', '眼鏡', '太陽眼鏡', '項鍊', '耳環', '手鍊'],
+};
+const BRANDS = ['UNIQLO', 'GU', 'NET', 'Agility', 'ZARA', 'H&M', 'MUJI', 'Nike', 'adidas', 'New Balance'];
+const OTHER = '__other';
+
+// 下拉選單＋「其他（自己輸入）」：選到其他時出現輸入框
+function comboField(name, options, value, placeholder) {
+  const select = el('select', { 'aria-label': name });
+  const input = el('input', { placeholder, class: 'combo-input' });
+  const wrap = el('div', { class: 'combo' }, select, input);
+  const setOptions = (opts, val = getValue()) => {
+    const list = [...opts];
+    if (val && !list.includes(val)) list.push(val); // 舊資料或 AI 猜的名稱不在清單裡，也要能顯示
+    select.replaceChildren(el('option', { value: '' }, '請選擇'), ...list.map((o) => el('option', { value: o }, o)), el('option', { value: OTHER }, '其他（自己輸入）'));
+    setValue(val);
+  };
+  const setValue = (val) => {
+    select.value = val || '';
+    input.value = '';
+    input.hidden = true;
+  };
+  function getValue() { return select.value === OTHER ? input.value.trim() : (select ? select.value : ''); }
+  select.addEventListener('change', () => { input.hidden = select.value !== OTHER; if (!input.hidden) input.focus(); });
+  setOptions(options, value);
+  return { el: wrap, get value() { return getValue(); }, set value(v) { setOptions([...select.options].map((o) => o.value).filter((v2) => v2 && v2 !== OTHER), v); }, setOptions };
+}
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const el = (tag, attrs = {}, ...children) => {
@@ -159,6 +195,7 @@ async function openEditor(id) {
     await renderPhoto();
     item.colors = extractColors(imgEl);
     renderColors();
+    runAI({ auto: true }); // 加照片後自動辨識類別與名稱，猜錯再手動改
   }
 
   async function renderPhoto() {
@@ -189,51 +226,51 @@ async function openEditor(id) {
   const catSelect = el('select', { name: 'category', required: true },
     el('option', { value: '' }, '選擇類別'),
     Object.entries(CATEGORIES).map(([k, v]) => el('option', { value: k, selected: item.category === k }, v)));
-  const subInput = el('input', { name: 'sub', placeholder: '細項，例如：襯衫、牛仔褲', value: item.sub || '' });
+  // 名稱：舊資料以前分「細項」和「名稱」兩欄，合併成一個下拉選單
+  const initialName = item.name || item.sub || '';
+  const nameField = comboField('名稱', NAME_OPTIONS[item.category] || [], initialName, '例如：牛津襯衫');
+  catSelect.addEventListener('change', () => nameField.setOptions(NAME_OPTIONS[catSelect.value] || [], nameField.value));
 
-  const aiBtn = el('button', { type: 'button', class: 'btn small', onclick: async () => {
+  let aiRunning = false;
+  async function runAI({ auto = false } = {}) {
     if (!photoUrl) return toast('請先加照片');
+    if (aiRunning) return;
+    aiRunning = true;
     aiBtn.disabled = true;
-    aiStatus.textContent = '辨識中…（第一次要下載模型，請稍候）';
+    aiStatus.textContent = '🤖 AI 辨識類別中…（第一次要下載約 150 MB 模型，請稍候）';
     try {
       const res = await guessCategory(photoUrl, (pct) => { aiStatus.textContent = `下載辨識模型 ${pct}%（只有第一次）`; });
       const top = res[0];
       catSelect.value = top.category;
-      if (!subInput.value) subInput.value = top.sub;
+      nameField.setOptions(NAME_OPTIONS[top.category] || [], top.sub);
       aiStatus.textContent = `AI 猜：${res.map((r) => `${r.sub} ${Math.round(r.score * 100)}%`).join('、')}，不對就手動改`;
     } catch (err) {
       console.error(err);
-      aiStatus.textContent = '辨識失敗，請手動選擇（需要網路下載模型）';
+      aiStatus.textContent = auto ? '自動辨識失敗，請手動選擇類別（需要網路下載模型）' : '辨識失敗，請手動選擇（需要網路下載模型）';
     } finally {
+      aiRunning = false;
       aiBtn.disabled = false;
     }
-  } }, '🤖 AI 猜類別');
+  }
+  const aiBtn = el('button', { type: 'button', class: 'btn small', onclick: () => runAI() }, '🤖 重新辨識');
+
+  const brandField = comboField('品牌', BRANDS, item.brand || '', '輸入品牌名稱');
 
   const checkGroup = (name, options, selected) =>
     el('div', { class: 'checks' }, options.map((o) =>
       el('label', { class: 'check' }, el('input', { type: 'checkbox', name, value: o, checked: selected.includes(o) }), o)));
 
-  const codeInput = el('input', { name: 'productCode', placeholder: '例如 465185', value: item.productCode || '', inputmode: 'numeric' });
-  const uqLink = el('a', { class: 'hint link', target: '_blank', rel: 'noopener' }, '在 UNIQLO 官網查這個編號 ↗');
-  const updateLink = () => {
-    const q = codeInput.value.trim() || $('[name=name]', form)?.value.trim();
-    uqLink.href = `https://www.uniqlo.com/tw/zh_TW/search.html?description=${encodeURIComponent(q || '')}`;
-    uqLink.style.display = q ? '' : 'none';
-  };
-  codeInput.addEventListener('input', updateLink);
-
   form.append(
     el('label', { class: 'photo-label' }, photoBox, fileInput),
     el('div', { class: 'field' }, el('span', { class: 'label' }, '顏色（第一個是主色，點一下設為主色）'), colorRow),
-    el('div', { class: 'field' }, el('span', { class: 'label' }, '類別'), el('div', { class: 'row' }, catSelect, aiBtn), aiStatus, subInput),
+    el('div', { class: 'field' }, el('span', { class: 'label' }, '類別'), el('div', { class: 'row' }, catSelect, aiBtn), aiStatus),
+    el('div', { class: 'field' }, el('span', { class: 'label' }, '名稱'), nameField.el),
     el('div', { class: 'field' }, el('span', { class: 'label' }, '厚度'),
       el('div', { class: 'checks' }, Object.entries(WARMTH).map(([k, v]) =>
         el('label', { class: 'check' }, el('input', { type: 'radio', name: 'warmth', value: k, checked: String(item.warmth) === k }), v)))),
     el('div', { class: 'field' }, el('span', { class: 'label' }, '適合季節'), checkGroup('seasons', SEASONS, item.seasons || [])),
     el('div', { class: 'field' }, el('span', { class: 'label' }, '風格'), checkGroup('styles', STYLES, item.styles || [])),
-    el('div', { class: 'field' }, el('span', { class: 'label' }, '名稱'), el('input', { name: 'name', placeholder: '例如：白色牛津襯衫', value: item.name || '', oninput: updateLink })),
-    el('div', { class: 'field' }, el('span', { class: 'label' }, '品牌'), el('input', { name: 'brand', placeholder: '例如 UNIQLO', value: item.brand || '', list: 'brands' })),
-    el('div', { class: 'field' }, el('span', { class: 'label' }, '商品編號（UNIQLO 標籤上的 6 位數）'), codeInput, uqLink),
+    el('div', { class: 'field' }, el('span', { class: 'label' }, '品牌'), brandField.el),
     el('div', { class: 'field' }, el('span', { class: 'label' }, '備註'), el('textarea', { name: 'notes', rows: 2 }, item.notes || '')),
     el('div', { class: 'actions' },
       existing ? el('button', { type: 'button', class: 'btn danger', onclick: async () => {
@@ -250,13 +287,14 @@ async function openEditor(id) {
     if (!fd.get('category')) return toast('請選擇類別');
     Object.assign(item, {
       category: fd.get('category'),
-      sub: fd.get('sub').trim(),
+      // 名稱沒改就保留舊的「細項」和「名稱」；有改才兩個一起更新
+      sub: nameField.value === initialName ? item.sub : nameField.value,
       warmth: Number(fd.get('warmth') || 2),
       seasons: fd.getAll('seasons'),
       styles: fd.getAll('styles'),
-      name: fd.get('name').trim(),
-      brand: fd.get('brand').trim(),
-      productCode: fd.get('productCode').trim(),
+      name: nameField.value === initialName ? item.name : nameField.value,
+      brand: brandField.value,
+      // 商品編號欄位已從畫面拿掉，舊資料保留不動
       notes: fd.get('notes').trim(),
     });
     await saveItem(item);
@@ -272,7 +310,6 @@ async function openEditor(id) {
 
   await renderPhoto();
   renderColors();
-  updateLink();
   dlg.showModal();
   dlg.scrollTop = 0;
 }
