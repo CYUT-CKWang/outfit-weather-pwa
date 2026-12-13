@@ -5,7 +5,7 @@ import { getFestival, upcomingFestival } from './festivals.js';
 import { recommend, speechText, itemName } from './recommend.js';
 import { loadPrefs, occasionFor, recentIds, recordWear, wornToday, recordSuggested } from './prefs.js';
 import { comboKey, recapBanner } from './recap.js';
-import { categoryIcon } from './icons.js';
+import { mannequin } from './mannequin.js';
 import { refPanel } from './inspo.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -13,76 +13,6 @@ const todayStr = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/
 let shownIds = [];
 let urls = [];
 let lastSpeech = '';
-
-// 人體模型：每個單品放在身上對應的位置（x、y 是中心點，w 是寬度，都用模型的百分比）
-const has = (it, ...w) => w.some((x) => (it.sub || '').includes(x) || (it.name || '').includes(x));
-const SPOTS = {
-  hat: { x: 50, y: 7, w: 26 },
-  face: { x: 80, y: 8, w: 17 }, // 眼鏡、耳環
-  scarf: { x: 50, y: 19, w: 22 },
-  neck: { x: 80, y: 19, w: 17 }, // 項鍊
-  outer: { x: 24, y: 33, w: 34 },
-  topWithOuter: { x: 62, y: 33, w: 36 },
-  top: { x: 50, y: 33, w: 40 },
-  dress: { x: 50, y: 44, w: 42 },
-  wrist: { x: 86, y: 48, w: 17 }, // 手錶、手鍊
-  belt: { x: 50, y: 49, w: 22 },
-  bag: { x: 15, y: 55, w: 26 },
-  bottom: { x: 50, y: 67, w: 40 },
-  shoes: { x: 50, y: 91, w: 30 },
-};
-function accSpot(it) {
-  if (has(it, '眼鏡', '墨鏡', '耳環', '髮')) return 'face';
-  if (has(it, '項鍊', '領帶', '領巾', '飾品')) return 'neck';
-  if (has(it, '皮帶', '腰帶')) return 'belt';
-  return 'wrist';
-}
-function placements(o) {
-  const list = [];
-  const put = (it, spot, label) => it && list.push({ it, spot: SPOTS[spot], label });
-  put(o.hat, 'hat', '帽子');
-  put(o.scarf, 'scarf', '圍巾');
-  put(o.outer, 'outer', '外套');
-  put(o.top, o.outer ? 'topWithOuter' : 'top', '上衣');
-  put(o.dress, 'dress', '洋裝');
-  put(o.bottom, 'bottom', '下身');
-  put(o.shoes, 'shoes', '鞋子');
-  put(o.bag, 'bag', '包包');
-  if (o.acc) put(o.acc, accSpot(o.acc), '配件');
-  return list;
-}
-// 簡單的人形剪影（SVG，viewBox 100 x 200）
-const FIGURE = 'M50 4 a10 10 0 1 1 -0.01 0 Z M44 24 L56 24 L57 28 L72 31 Q78 33 80 40 L88 92 L82 94 L72 50 L68 92 L66 120 L62 192 L53 192 L51 122 L49 122 L47 192 L38 192 L34 120 L32 92 L28 50 L18 94 L12 92 L20 40 Q22 33 28 31 L43 28 Z';
-function figureSvg() {
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 100 200');
-  svg.setAttribute('class', 'figure');
-  svg.setAttribute('aria-hidden', 'true');
-  const p = document.createElementNS(NS, 'path');
-  p.setAttribute('d', FIGURE);
-  svg.append(p);
-  return svg;
-}
-
-// 點單品放大
-function zoom(it, label) {
-  let dlg = document.getElementById('zoom');
-  if (!dlg) {
-    dlg = h('dialog', { id: 'zoom', class: 'zoom' });
-    dlg.addEventListener('click', () => dlg.close());
-    document.body.append(dlg);
-  }
-  let big;
-  if (it.photo) { const u = URL.createObjectURL(it.photo); urls.push(u); big = h('img', { src: u, alt: itemName(it) || label }); }
-  else big = h('div', { class: 'noimg gen' }, categoryIcon(it.category, (it.colors[0] || {}).hex, `${it.sub || ''}${it.name || ''}`));
-  dlg.replaceChildren(
-    h('div', { class: 'zoom-box' }, big,
-      h('div', { class: 'zoom-name' }, itemName(it) || label),
-      h('div', { class: 'zoom-sub' }, [label, it.brand].filter(Boolean).join('・')),
-      h('button', { class: 'btn', type: 'button' }, '關閉')));
-  dlg.showModal();
-}
 
 function h(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
@@ -167,13 +97,7 @@ export async function renderToday({ force = false, reshuffle = false } = {}) {
   result.outfits.forEach((o, idx) => {
     const ids = o.items.map((i) => i.id);
     const isWorn = worn && worn.ids.join() === ids.join();
-    const body = h('div', { class: 'body' }, figureSvg(), placements(o).map(({ it, spot, label }) => {
-      let img;
-      if (it.photo) { const u = URL.createObjectURL(it.photo); urls.push(u); img = h('img', { src: u, alt: itemName(it) || label }); }
-      else img = h('div', { class: 'noimg gen' }, categoryIcon(it.category, (it.colors[0] || {}).hex, `${it.sub || ''}${it.name || ''}`));
-      return h('button', { type: 'button', class: 'spot', title: itemName(it) || label, 'aria-label': `放大 ${itemName(it) || label}`,
-        style: `left:${spot.x}%;top:${spot.y}%;width:${spot.w}%`, onclick: () => zoom(it, label) }, img);
-    }));
+    const body = mannequin(o, urls);
     root.append(
       h('div', { class: 'outfit' },
         h('div', { class: 'outfit-head' }, h('span', { class: 'badge' }, `${idx + 1}`), h('strong', {}, o.label)),
