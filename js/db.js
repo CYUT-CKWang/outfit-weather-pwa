@@ -1,4 +1,5 @@
 import { describeColor } from './color.js';
+import { exportRecords, importRecords } from './prefs.js';
 
 // 衣櫃資料庫：全部存在 iPhone 本機的 IndexedDB，不上傳任何伺服器。
 const DB_NAME = 'outfit-wardrobe';
@@ -96,7 +97,7 @@ export async function exportBackup() {
   for (const it of items) {
     out.push({ ...it, photo: it.photo ? await blobToDataURL(it.photo) : null });
   }
-  return new Blob([JSON.stringify({ app: 'outfit-weather-pwa', version: 1, exportedAt: new Date().toISOString(), items: out })], {
+  return new Blob([JSON.stringify({ app: 'outfit-weather-pwa', version: 1, exportedAt: new Date().toISOString(), items: out, records: exportRecords() })], {
     type: 'application/json',
   });
 }
@@ -110,6 +111,7 @@ export async function importBackup(file) {
     await saveItem({ ...sanitizeItem(it), photo: dataURLToBlob(it.photo) });
     count++;
   }
+  importRecords(data.records);
   return count;
 }
 

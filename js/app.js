@@ -7,6 +7,7 @@ import { loadPrefs, savePrefs } from './prefs.js';
 import { renderToday } from './today.js';
 import { categoryIcon } from './icons.js';
 import { renderHelp, checkNewVersion } from './help.js';
+import { renderRecapAll } from './recap.js';
 
 export const CATEGORIES = {
   hat: '帽子',
@@ -340,6 +341,7 @@ function setupTabs() {
       document.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('active', x === b));
       document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== b.dataset.tab));
       if (b.dataset.tab === 'view-today') renderToday();
+      if (b.dataset.tab === 'view-settings') renderRecapAll($('#recap'));
     }));
 }
 
