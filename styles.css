@@ -163,3 +163,7 @@ dialog#editor::backdrop { background: rgba(0,0,0,.35); }
 .recap-count { font-size: 12px; color: var(--muted); }
 .recap-praise { font-size: 13px; line-height: 1.5; }
 #recap h2 { margin: 0 0 8px; font-size: 18px; }
+
+/* ---------- v2.2：下拉選單＋自己輸入 ---------- */
+.combo { display: flex; flex-direction: column; gap: 6px; }
+.combo-input[hidden] { display: none; }
