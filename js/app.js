@@ -317,6 +317,7 @@ function setupPrefs() {
   form.weekdayOccasion.value = p.weekdayOccasion;
   form.weekendOccasion.value = p.weekendOccasion;
   form.commute.value = p.commute;
+  form.refGender.value = p.refGender;
   form.querySelectorAll('[name=avoidColors]').forEach((c) => (c.checked = p.avoidColors.includes(c.value)));
   form.addEventListener('change', () => {
     const fd = new FormData(form);
@@ -324,7 +325,7 @@ function setupPrefs() {
     Object.assign(p, {
       useGPS: form.useGPS.checked, city: fd.get('city'), sensitivity: fd.get('sensitivity'),
       weekdayOccasion: fd.get('weekdayOccasion'), weekendOccasion: fd.get('weekendOccasion'),
-      commute: fd.get('commute'), avoidColors: fd.getAll('avoidColors'),
+      commute: fd.get('commute'), avoidColors: fd.getAll('avoidColors'), refGender: fd.get('refGender'),
     });
     savePrefs(p);
     if (cityChanged) localStorage.removeItem('weather-cache');

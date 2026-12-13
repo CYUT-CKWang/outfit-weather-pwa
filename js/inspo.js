@@ -1,6 +1,7 @@
 // 右側「參考穿搭」：從 data/inspo.json（排程自動整理的 StyleHint / Pinkoi 參考資料）挑最像的一張。
 // 找不到或不確定時，顯示搜尋按鈕，並讓使用者按「像／不像」，App 會記住。
 import { COLOR_FAMILIES } from './color.js';
+import { loadPrefs } from './prefs.js';
 
 const FEEDBACK_KEY = 'inspo-feedback';
 let dataPromise;
@@ -46,6 +47,10 @@ function score(o, e) {
     else if (theirs.some((t) => t.family === famOf(m))) s += 1; // 只有顏色一樣
     else if (theirs.some((t) => t.category === m.category)) s += 0.5;
   }
+  // 鞋子、帽子同色系小加分
+  for (const m of o.items.filter((i) => ['shoes', 'hat'].includes(i.category))) {
+    if (theirs.some((t) => t.category === m.category && t.family === famOf(m))) s += 0.5;
+  }
   return s;
 }
 
@@ -83,8 +88,9 @@ export function refPanel(o) {
     box.querySelector('.ref-loading')?.remove();
     const sig = signature(o);
     const fb = loadFeedback()[sig] || {};
+    const g = loadPrefs().refGender;
     const ranked = list
-      .filter((e) => fb[e.id] !== -1)
+      .filter((e) => fb[e.id] !== -1 && (g === 'any' || !g || !e.gender || e.gender === g))
       .map((e) => ({ e, s: score(o, e) + (fb[e.id] === 1 ? 5 : 0) }))
       .filter((x) => x.s > 0)
       .sort((a, b) => b.s - a.s);

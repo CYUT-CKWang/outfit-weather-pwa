@@ -25,6 +25,9 @@
 - 每套穿搭右邊顯示參考穿搭照，並可一鍵搜尋 StyleHint／Pinkoi。
 - 資安加強：AI 辨識程式改放在本站 `vendor/`（不再從外部 CDN 載入）、查天氣只送約 1 公里精度的位置、還原備份會檢查內容、加上內容安全政策（CSP）。
 
+- 參考穿搭資料：每天台灣時間早上 5 點，GitHub Actions 自動到 StyleHint（熱門穿搭約 150 套）和 Pinkoi（「顏色＋類別」搜尋約 290 件）整理圖片網址與單品，存到 `data/inspo.json`。只存網址，不存圖片本身；StyleHint 的圖片網址約 5 天失效，所以要每天更新。也可以到 GitHub 的 **Actions → 更新參考穿搭 → Run workflow** 手動更新。
+- 設定頁可以選參考穿搭照要看「男女都看／女生／男生」。
+
 ### v1（2026-12-12）
 - 衣櫃資料庫：拍照、自動抓顏色、AI 猜類別、UNIQLO 商品編號，資料只存在 iPhone。
 - 依天氣、台灣節日與色彩學推薦 3 套穿搭，可語音播報。
@@ -76,7 +79,9 @@ js/today.js           今日頁（由上往下排列）與語音播報
 js/icons.js           沒照片時自動產生的類別小圖
 js/inspo.js           右側參考穿搭配對
 js/help.js            使用說明與版本紀錄
-data/inspo.json       參考穿搭資料（StyleHint / Pinkoi）
+data/inspo.json       參考穿搭資料（StyleHint / Pinkoi，每天自動更新）
+scripts/              抓 StyleHint、Pinkoi 參考資料的程式
+.github/workflows/    每天自動更新參考資料的排程
 vendor/transformers/  AI 辨識套件（自己提供，不走 CDN）
 icons/                App 圖示
 ```
